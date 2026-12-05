@@ -44,6 +44,27 @@ Modelos Eloquent (con filtro automático por cliente)  →  MySQL 8.4
 
 Todos los clientes comparten la base de datos. Cada tabla operativa tiene `tenant_id`, y el trait `BelongsToTenant` agrega un filtro global a toda consulta y llena `tenant_id` al crear. El cliente activo se fija al iniciar la petición: por la sesión en el panel, por el token en la API externa y por el dispositivo en la API de dispositivos. Ver [ADR 0003](adr/0003-multicliente-base-compartida.md).
 
+Piezas (en `app/Support/Tenancy`):
+
+| Pieza | Qué hace |
+| --- | --- |
+| `TenantContext` | Guarda el cliente activo. Uno nuevo por petición y por trabajo en cola |
+| `TenantScope` | Filtro global. Sin cliente activo no devuelve nada (falla cerrado) |
+| `BelongsToTenant` | Trait para modelos operativos: agrega el filtro, llena `tenant_id` al crear e impide mover registros a otro cliente |
+| `IdentifyTenant` | Middleware del panel: fija el cliente del usuario que inició sesión |
+
+En trabajos en cola, comandos y seeders no hay petición, así que el cliente se fija a mano:
+
+```php
+app(TenantContext::class)->run($tenant, function () {
+    // Todo lo que pase aquí queda limitado a $tenant.
+});
+```
+
+Los usuarios (`users`) no usan el trait: el inicio de sesión busca por correo antes de conocer el cliente. Los usuarios de plataforma (MASTER y soporte) tienen `tenant_id` nulo.
+
+Las pruebas de `tests/Feature/Tenancy` verifican esta garantía y deben pasar siempre.
+
 ## Tres puertas de entrada
 
 | Entrada | Ruta | Autenticación |
