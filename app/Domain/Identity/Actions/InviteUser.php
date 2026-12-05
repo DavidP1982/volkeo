@@ -9,6 +9,7 @@ use App\Domain\Identity\Models\UserInvitation;
 use App\Domain\Identity\Notifications\UserInvitationNotification;
 use App\Domain\Tenants\Models\Tenant;
 use App\Models\User;
+use App\Support\Audit\AuditLogger;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -22,6 +23,8 @@ use Illuminate\Validation\ValidationException;
  */
 final class InviteUser
 {
+    public function __construct(private readonly AuditLogger $audit) {}
+
     /**
      * @param  Tenant  $tenant  Cliente al que pertenecerá el usuario.
      * @param  string  $email  Correo de la persona invitada.
@@ -59,6 +62,14 @@ final class InviteUser
         $invitation->invited_by = $invitedBy?->id;
         $invitation->token_hash = UserInvitation::hashToken($token);
         $invitation->save();
+
+        $this->audit->record(
+            'invitation_sent',
+            "Invitó a {$email} con el rol {$role->label()}",
+            causer: $invitedBy,
+            subject: $invitation,
+            tenantId: $tenant->id,
+        );
 
         Notification::route('mail', $email)
             ->notify(new UserInvitationNotification($invitation, $token));

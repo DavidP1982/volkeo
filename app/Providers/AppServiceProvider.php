@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Domain\Audit\Listeners\RecordSecurityEvents;
 use App\Support\Tenancy\TenantContext;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 
@@ -31,5 +33,8 @@ class AppServiceProvider extends ServiceProvider
 
             return $this->app->runningUnitTests() ? $rule : $rule->uncompromised();
         });
+
+        // Bitácora de eventos de acceso y seguridad (AUD-01).
+        Event::subscribe(RecordSecurityEvents::class);
     }
 }

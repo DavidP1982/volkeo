@@ -13,6 +13,9 @@
         <div class="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
             <a href="{{ route('panel') }}" class="text-xl font-bold text-brand">Volkeo</a>
             <nav class="flex items-center gap-6 text-sm">
+                @can('audit.view')
+                    <a href="{{ route('audit.index') }}" class="hover:text-brand">Bitácora</a>
+                @endcan
                 <a href="{{ route('security.show') }}" class="hover:text-brand">Seguridad</a>
                 <form method="POST" action="{{ route('logout') }}">
                     @csrf

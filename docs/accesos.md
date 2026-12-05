@@ -32,3 +32,14 @@
 - Argon2id (`config/hashing.php`).
 - Mínimo 12 caracteres; fuera de pruebas se rechazan contraseñas filtradas (Have I Been Pwned, consulta anónima por prefijo de hash).
 - Sesión cifrada, 30 minutos de inactividad; `SESSION_SECURE_COOKIE=true` en producción.
+
+## Bitácora de auditoría (AUD-01)
+
+Cada evento de seguridad queda en `activity_log` con cliente, usuario, IP y fecha en UTC:
+inicio y cierre de sesión, intentos fallidos, bloqueos, recuperación de contraseña,
+cambios en la verificación en dos pasos, invitaciones y asignación de roles.
+
+- Las entradas son inmutables: el modelo `AuditEntry` lanza una excepción al modificarlas o borrarlas.
+- Se conservan 730 días (`activitylog:clean`).
+- El administrador del cliente las consulta en `/panel/bitacora` (permiso `audit.view`); solo ve las de su cliente.
+- Para registrar un evento nuevo usa `App\Support\Audit\AuditLogger::record()`. Nunca guardes contraseñas, tokens ni códigos en `properties`.
