@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Domain\Identity\Authorization\DefaultRole;
 use App\Models\User;
 use Illuminate\Support\Facades\Hash;
 use Laravel\Fortify\Contracts\TwoFactorAuthenticationProvider;
@@ -68,6 +69,14 @@ it('completa el inicio de sesión con un código válido de la app', function ()
     $this->post('/two-factor-challenge', ['code' => $code])->assertRedirect('/panel');
 
     $this->assertAuthenticatedAs($user);
+});
+
+it('obliga al administrador de un cliente a activar 2FA', function (): void {
+    $admin = User::factory()->withRole(DefaultRole::Admin)->create();
+
+    $this->actingAs($admin)
+        ->get('/panel')
+        ->assertRedirect(route('security.show'));
 });
 
 it('muestra la página para activar 2FA', function (): void {

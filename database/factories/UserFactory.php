@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Database\Factories;
 
+use App\Domain\Identity\Authorization\DefaultRole;
+use App\Domain\Identity\Authorization\PlatformRole;
 use App\Domain\Tenants\Models\Tenant;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -42,7 +44,10 @@ class UserFactory extends Factory
      */
     public function platform(): static
     {
-        return $this->state(fn (): array => ['tenant_id' => null]);
+        return $this->state(fn (): array => [
+            'tenant_id' => null,
+            'platform_role' => PlatformRole::Master,
+        ]);
     }
 
     /**
@@ -51,6 +56,16 @@ class UserFactory extends Factory
     public function forTenant(Tenant $tenant): static
     {
         return $this->state(fn (): array => ['tenant_id' => $tenant->id]);
+    }
+
+    /**
+     * Usuario con un rol precargado de su cliente.
+     */
+    public function withRole(DefaultRole $role): static
+    {
+        return $this->afterCreating(function (User $user) use ($role): void {
+            $user->assignTenantRole($role);
+        });
     }
 
     /**

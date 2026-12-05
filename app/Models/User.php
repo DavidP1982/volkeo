@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Domain\Identity\Authorization\DefaultRole;
+use App\Domain\Identity\Authorization\PlatformRole;
 use App\Domain\Tenants\Models\Tenant;
+use App\Support\Tenancy\TenantContext;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -13,6 +16,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Fortify\TwoFactorAuthenticatable;
+use Spatie\Permission\Traits\HasRoles;
 
 /**
  * Persona con acceso a Volkeo.
@@ -23,6 +27,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  *
  * @property int $id
  * @property int|null $tenant_id Nulo para usuarios de plataforma (MASTER y soporte).
+ * @property PlatformRole|null $platform_role Solo para usuarios de plataforma.
  * @property string $name
  * @property string $email
  * @property \Illuminate\Support\Carbon|null $email_verified_at
@@ -34,7 +39,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable, TwoFactorAuthenticatable;
+    use HasFactory, HasRoles, Notifiable, TwoFactorAuthenticatable;
 
     /**
      * Cliente al que pertenece el usuario.
@@ -62,7 +67,45 @@ class User extends Authenticatable
      */
     public function requiresTwoFactor(): bool
     {
-        return $this->isPlatformUser();
+        if ($this->isPlatformUser()) {
+            return true;
+        }
+
+        return $this->hasTenantRole(DefaultRole::Admin);
+    }
+
+    /**
+     * Indica si el usuario tiene un rol en su propio cliente.
+     *
+     * Consulta dentro del cliente del usuario, sin importar el cliente activo.
+     */
+    public function hasTenantRole(DefaultRole $role): bool
+    {
+        if ($this->tenant === null) {
+            return false;
+        }
+
+        return app(TenantContext::class)->run(
+            $this->tenant,
+            fn (): bool => $this->roles()->where('name', $role->value)->exists(),
+        );
+    }
+
+    /**
+     * Asigna un rol del cliente del usuario.
+     *
+     * @throws \LogicException Si es un usuario de plataforma.
+     */
+    public function assignTenantRole(DefaultRole $role): void
+    {
+        if ($this->tenant === null) {
+            throw new \LogicException('Un usuario de plataforma no tiene roles de cliente.');
+        }
+
+        app(TenantContext::class)->run($this->tenant, function () use ($role): void {
+            $this->assignRole($role->value);
+            $this->unsetRelation('roles');
+        });
     }
 
     /**
@@ -74,6 +117,7 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'two_factor_confirmed_at' => 'datetime',
+            'platform_role' => PlatformRole::class,
         ];
     }
 }
