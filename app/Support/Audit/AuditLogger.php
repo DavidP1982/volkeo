@@ -45,7 +45,10 @@ final class AuditLogger
         ?int $tenantId = null,
         string $log = self::SECURITY,
     ): void {
-        $tenantId ??= $causer?->tenant_id ?? $this->context->id();
+        if ($tenantId === null && $causer !== null) {
+            $tenantId = $causer->tenant_id;
+        }
+        $tenantId ??= $this->context->id();
         $ip = $this->request->ip();
 
         $logger = activity($log)
