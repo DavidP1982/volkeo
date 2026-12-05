@@ -32,6 +32,18 @@ PROVIDER="volkeo-repo"
 paso() { printf '\n\033[1;34m==> %s\033[0m\n' "$*"; }
 ya_existe() { printf '    (ya existía, se deja igual)\n'; }
 
+# Una cuenta de servicio recién creada tarda unos segundos en "existir" para IAM.
+# Reintenta el comando hasta 12 veces, cada 10 segundos.
+reintentar() {
+  local i
+  for i in $(seq 1 12); do
+    if "$@" >/dev/null 2>&1; then return 0; fi
+    echo "    Esperando a que Google termine de crear la cuenta ($i/12)..."
+    sleep 10
+  done
+  "$@" >/dev/null
+}
+
 if [ -z "$PROJECT_ID" ]; then
   echo "No sé en qué proyecto trabajar. Corre:  bash setup-gcp.sh ID_DEL_PROYECTO"
   exit 1
@@ -121,11 +133,11 @@ paso "5/7 Creando la cuenta con la que corre la aplicación"
 RUN_SA_EMAIL="${RUN_SA}@${PROJECT_ID}.iam.gserviceaccount.com"
 gcloud iam service-accounts describe "$RUN_SA_EMAIL" >/dev/null 2>&1 || \
   gcloud iam service-accounts create "$RUN_SA" --display-name "Volkeo pruebas (aplicación)"
-gcloud projects add-iam-policy-binding "$PROJECT_ID" \
-  --member "serviceAccount:${RUN_SA_EMAIL}" --role roles/cloudsql.client --condition None --quiet >/dev/null
+reintentar gcloud projects add-iam-policy-binding "$PROJECT_ID" \
+  --member "serviceAccount:${RUN_SA_EMAIL}" --role roles/cloudsql.client --condition None --quiet
 for s in volkeo-staging-app-key volkeo-staging-db-password; do
-  gcloud secrets add-iam-policy-binding "$s" \
-    --member "serviceAccount:${RUN_SA_EMAIL}" --role roles/secretmanager.secretAccessor --quiet >/dev/null
+  reintentar gcloud secrets add-iam-policy-binding "$s" \
+    --member "serviceAccount:${RUN_SA_EMAIL}" --role roles/secretmanager.secretAccessor --quiet
 done
 
 paso "6/7 Creando la cuenta con la que GitHub publica"
@@ -133,12 +145,12 @@ DEPLOY_SA_EMAIL="${DEPLOY_SA}@${PROJECT_ID}.iam.gserviceaccount.com"
 gcloud iam service-accounts describe "$DEPLOY_SA_EMAIL" >/dev/null 2>&1 || \
   gcloud iam service-accounts create "$DEPLOY_SA" --display-name "Volkeo despliegue desde GitHub"
 for role in roles/run.admin roles/artifactregistry.writer roles/browser; do
-  gcloud projects add-iam-policy-binding "$PROJECT_ID" \
-    --member "serviceAccount:${DEPLOY_SA_EMAIL}" --role "$role" --condition None --quiet >/dev/null
+  reintentar gcloud projects add-iam-policy-binding "$PROJECT_ID" \
+    --member "serviceAccount:${DEPLOY_SA_EMAIL}" --role "$role" --condition None --quiet
 done
 # Puede asignar la cuenta de la aplicación a Cloud Run, y nada más.
-gcloud iam service-accounts add-iam-policy-binding "$RUN_SA_EMAIL" \
-  --member "serviceAccount:${DEPLOY_SA_EMAIL}" --role roles/iam.serviceAccountUser --quiet >/dev/null
+reintentar gcloud iam service-accounts add-iam-policy-binding "$RUN_SA_EMAIL" \
+  --member "serviceAccount:${DEPLOY_SA_EMAIL}" --role roles/iam.serviceAccountUser --quiet
 
 paso "7/7 Conectando GitHub sin llaves (Workload Identity Federation)"
 gcloud iam workload-identity-pools describe "$POOL" --location global >/dev/null 2>&1 || \
@@ -151,10 +163,10 @@ gcloud iam workload-identity-pools providers describe "$PROVIDER" \
     --issuer-uri "https://token.actions.githubusercontent.com" \
     --attribute-mapping "google.subject=assertion.sub,attribute.repository_id=assertion.repository_id,attribute.ref=assertion.ref" \
     --attribute-condition "assertion.repository_id == '${GITHUB_REPO_ID}'"
-gcloud iam service-accounts add-iam-policy-binding "$DEPLOY_SA_EMAIL" \
+reintentar gcloud iam service-accounts add-iam-policy-binding "$DEPLOY_SA_EMAIL" \
   --role roles/iam.workloadIdentityUser \
   --member "principalSet://iam.googleapis.com/projects/${PROJECT_NUMBER}/locations/global/workloadIdentityPools/${POOL}/attribute.repository_id/${GITHUB_REPO_ID}" \
-  --quiet >/dev/null
+  --quiet
 
 WIF_PROVIDER="projects/${PROJECT_NUMBER}/locations/global/workloadIdentityPools/${POOL}/providers/${PROVIDER}"
 
