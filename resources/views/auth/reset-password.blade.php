@@ -1,5 +1,5 @@
 <x-layouts.guest title="Nueva contraseña">
-    <h1 class="mb-6 text-xl font-semibold">Crea tu nueva contraseña</h1>
+    <h1 class="mb-6 text-xl font-extrabold">Crea tu nueva contraseña</h1>
 
     <form method="POST" action="{{ route('password.update') }}">
         @csrf

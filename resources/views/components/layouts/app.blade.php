@@ -5,24 +5,27 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#22252a">
     <title>{{ $title ?? 'Panel' }} · Volkeo</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="min-h-screen bg-surface text-ink antialiased">
-    <header class="border-b border-line bg-white">
+<body class="min-h-screen bg-surface font-sans text-ink antialiased">
+    <header class="bg-ink text-white">
         <div class="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
-            <a href="{{ route('panel') }}" class="text-xl font-bold text-brand">Volkeo</a>
-            <nav class="flex items-center gap-6 text-sm">
+            <a href="{{ route('panel') }}" class="text-2xl"><x-logo dark /></a>
+            <nav class="flex items-center gap-6 text-sm font-semibold">
                 @can('audit.view')
-                    <a href="{{ route('audit.index') }}" class="hover:text-brand">Bitácora</a>
+                    <a href="{{ route('audit.index') }}" @class(['hover:text-brand', 'text-brand' => request()->routeIs('audit.*')])>Bitácora</a>
                 @endcan
-                <a href="{{ route('security.show') }}" class="hover:text-brand">Seguridad</a>
+                <a href="{{ route('security.show') }}" @class(['hover:text-brand', 'text-brand' => request()->routeIs('security.*')])>Seguridad</a>
                 <form method="POST" action="{{ route('logout') }}">
                     @csrf
                     <button type="submit" class="hover:text-brand">Cerrar sesión</button>
                 </form>
             </nav>
         </div>
+        <div class="h-1 bg-brand"></div>
     </header>
     <main class="mx-auto max-w-6xl px-6 py-8">
         {{ $slot }}

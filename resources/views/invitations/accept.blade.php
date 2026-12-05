@@ -1,5 +1,5 @@
 <x-layouts.guest title="Crear usuario">
-    <h1 class="mb-2 text-xl font-semibold">Hola, {{ $invitation->name }}</h1>
+    <h1 class="mb-2 text-xl font-extrabold">Hola, {{ $invitation->name }}</h1>
     <p class="mb-6 text-sm text-ink-soft">{{ $invitation->tenant->name }} te invitó a Volkeo. Elige tu contraseña para entrar con <strong>{{ $invitation->email }}</strong>.</p>
 
     <form method="POST" action="{{ route('invitations.store', $token) }}">

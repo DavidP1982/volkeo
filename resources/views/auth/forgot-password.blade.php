@@ -1,5 +1,5 @@
 <x-layouts.guest title="Recuperar contraseña">
-    <h1 class="mb-2 text-xl font-semibold">Recuperar contraseña</h1>
+    <h1 class="mb-2 text-xl font-extrabold">Recuperar contraseña</h1>
     <p class="mb-6 text-sm text-ink-soft">Escribe tu correo y te enviaremos un enlace para crear una contraseña nueva.</p>
 
     @if (session('status'))
@@ -12,5 +12,5 @@
         <x-button>Enviar enlace</x-button>
     </form>
 
-    <p class="mt-6 text-center text-sm"><a href="{{ route('login') }}" class="text-brand hover:underline">Volver a iniciar sesión</a></p>
+    <p class="mt-6 text-center text-sm"><a href="{{ route('login') }}" class="font-semibold text-brand-ink hover:underline">Volver a iniciar sesión</a></p>
 </x-layouts.guest>

@@ -1,5 +1,5 @@
 <x-layouts.app title="Seguridad">
-    <h1 class="mb-6 text-2xl font-semibold">Seguridad de tu cuenta</h1>
+    <h1 class="mb-6 text-2xl font-extrabold">Seguridad de tu cuenta</h1>
 
     @if (session('status') === 'two-factor-required')
         <p class="mb-6 rounded-lg bg-warn/10 p-4 text-sm">Tu tipo de usuario requiere verificación en dos pasos. Actívala para continuar.</p>
@@ -12,7 +12,7 @@
             <p class="mb-4 text-sm text-ok">Activa.</p>
             <form method="POST" action="{{ route('two-factor.regenerate-recovery-codes') }}" class="inline">
                 @csrf
-                <button class="text-sm text-brand hover:underline">Generar códigos de recuperación nuevos</button>
+                <button class="text-sm font-semibold text-brand-ink hover:underline">Generar códigos de recuperación nuevos</button>
             </form>
         @elseif ($user->two_factor_secret)
             <p class="mb-4 text-sm">Escanea este código con tu app autenticadora (Google Authenticator, Microsoft Authenticator o similar) y escribe el código de 6 dígitos.</p>
