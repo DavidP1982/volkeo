@@ -3,7 +3,7 @@
 ## Instalar en tu computadora (Windows)
 
 1. Instala [Laravel Herd](https://herd.laravel.com/windows). Incluye PHP, Composer y Node.
-2. Instala MariaDB (o activa la base de datos que trae Herd Pro, o usa [Laragon](https://laragon.org/)).
+2. Instala MySQL 8.4 ([MySQL Community Server](https://dev.mysql.com/downloads/mysql/), o la base de datos que trae Herd Pro). Usa la misma versión que producción.
 3. Crea la base de datos `volkeo` y un usuario `volkeo` con contraseña.
 4. Clona el repositorio con GitHub Desktop en la carpeta de sitios de Herd.
 5. En una terminal dentro de la carpeta del proyecto:

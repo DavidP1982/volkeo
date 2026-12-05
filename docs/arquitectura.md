@@ -31,7 +31,7 @@ Form Request (valida)  →  Policy (autoriza)
 Action (un caso de uso: CreateHaul, GenerateSettlement…)
         │
         ▼
-Modelos Eloquent (con filtro automático por cliente)  →  MariaDB
+Modelos Eloquent (con filtro automático por cliente)  →  MySQL 8.4
         │
         └─→ Eventos  →  Listeners (notificaciones, créditos, auditoría)
 ```

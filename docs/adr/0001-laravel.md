@@ -9,7 +9,7 @@ Volkeo se escribe en PHP, como LogiObra. LogiObra, escrito sin framework, acumul
 
 ## Decisión
 
-Usar Laravel (versión 13, PHP 8.4+) con MariaDB.
+Usar Laravel (versión 13, PHP 8.4+). La base de datos se decide en el [ADR 0005](0005-google-cloud-mysql.md).
 
 ## Consecuencias
 

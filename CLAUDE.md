@@ -6,7 +6,7 @@ Documento de referencia: "Volkeo · Fase 0: Requerimientos y diseño" (requerimi
 
 ## Stack
 
-- PHP 8.4+, Laravel 13, MariaDB 11
+- PHP 8.4+, Laravel 13, MySQL 8.4 (Cloud SQL en producción, Google Cloud)
 - Interfaz: Blade + Livewire + Tailwind CSS (últimas versiones estables) + Alpine.js
 - Autenticación: Laravel Fortify (2FA TOTP). Tokens: Laravel Sanctum
 - Roles y permisos: spatie/laravel-permission con "teams" = tenant

@@ -7,7 +7,7 @@ Esta carpeta es el manual técnico del proyecto: lo que alguien necesita para en
 | [Fase 0: requerimientos y diseño](https://claude.ai/artifact/1B4WxtGbfEShKwPFwfDtPm) | Requerimientos con código y prioridad, matriz de roles y permisos, modelo de datos, contratos de API, modelo de cobro, migración de LogiObra | En revisión. Se copia a esta carpeta al cerrar la fase 0 |
 | [arquitectura.md](arquitectura.md) | Módulos, capas y flujo de una petición | Inicial |
 | [desarrollo.md](desarrollo.md) | Cómo instalar el proyecto en tu computadora y el flujo de trabajo con GitHub | Inicial |
-| [adr/](adr/) | Registro de decisiones técnicas (por qué se eligió cada cosa) | 4 decisiones |
+| [adr/](adr/) | Registro de decisiones técnicas (por qué se eligió cada cosa) | 5 decisiones |
 | `seguridad.md` | Controles de seguridad y cómo se prueban | Fase 1 |
 | `modelo-de-datos.md` | Tablas, relaciones y diagrama | Fase 1 |
 | `api.md` | Referencia de las APIs (generada con Scribe) | Fase 2 |
