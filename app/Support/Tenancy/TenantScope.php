@@ -13,13 +13,15 @@ use Illuminate\Database\Eloquent\Scope;
  *
  * Falla cerrado: si no hay cliente activo, la consulta no devuelve nada.
  * Es preferible una pantalla vacía a mostrar datos de otro cliente.
+ *
+ * @implements Scope<Model>
  */
 final class TenantScope implements Scope
 {
     /**
      * Agrega la condición `tenant_id = <cliente activo>` a la consulta.
      *
-     * @param  Builder<Model>  $builder
+     * @param  Builder<covariant Model>  $builder
      */
     public function apply(Builder $builder, Model $model): void
     {

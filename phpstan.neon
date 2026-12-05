@@ -9,3 +9,10 @@ parameters:
         - database/
         - routes/
     tmpDir: storage/framework/phpstan
+    ignoreErrors:
+        # BelongsToTenant aún no se usa en app/: lo usarán los modelos de la fase 2.
+        # Quitar esta excepción cuando el primer modelo operativo lo use.
+        -
+            identifier: trait.unused
+            path: app/Support/Tenancy/BelongsToTenant.php
+            reportUnmatched: false
