@@ -16,7 +16,7 @@ use Spatie\Permission\Contracts\PermissionsTeamResolver;
  */
 final class TenantTeamResolver implements PermissionsTeamResolver
 {
-    public function getPermissionsTeamId(): int|string|null
+    public function getPermissionsTeamId(): ?int
     {
         return app(TenantContext::class)->id();
     }
