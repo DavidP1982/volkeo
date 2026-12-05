@@ -8,13 +8,16 @@
 #   si se elige, borra la base de pruebas y la llena con datos de ejemplo.
 #
 # No usa llaves ni contraseñas guardadas en GitHub: se autentica con Google
-# por Workload Identity Federation. Las variables del repositorio
-# (GCP_PROJECT_ID, GCP_WIF_PROVIDER, GCP_DEPLOY_SA) no son secretas y las
-# imprime deploy/staging/setup-gcp.sh. Mientras no existan, el despliegue se omite.
+# por Workload Identity Federation. GCP_PROJECT_ID, GCP_WIF_PROVIDER y
+# GCP_DEPLOY_SA no son secretos (los imprime deploy/staging/setup-gcp.sh);
+# sus valores están abajo y se pueden reemplazar con variables del repositorio.
 # Guía completa: docs/despliegue-pruebas.md
 name: Servidor de pruebas
 
 on:
+  # TEMPORAL: prueba del primer despliegue desde la rama del PR. Se quita antes de fusionar.
+  push:
+    branches: [claude/project-thread-d9uc24]
   workflow_run:
     workflows: [CI]
     types: [completed]
@@ -40,6 +43,9 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
+  GCP_PROJECT_ID: ${{ vars.GCP_PROJECT_ID || 'volkeo-pruebas' }}
+  GCP_WIF_PROVIDER: ${{ vars.GCP_WIF_PROVIDER || 'projects/612059551184/locations/global/workloadIdentityPools/github/providers/volkeo-repo' }}
+  GCP_DEPLOY_SA: ${{ vars.GCP_DEPLOY_SA || 'volkeo-deployer@volkeo-pruebas.iam.gserviceaccount.com' }}
   REGION: ${{ vars.GCP_REGION || 'us-central1' }}
   SERVICE: volkeo-staging
   SQL_INSTANCE: volkeo-staging
@@ -95,10 +101,8 @@ jobs:
   publicar:
     name: Publicar en el servidor de pruebas
     if: >-
-      vars.GCP_PROJECT_ID != '' && (
-        github.event_name == 'workflow_dispatch' ||
-        (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
-      )
+      github.event_name == 'workflow_dispatch' || github.event_name == 'push' ||
+      (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
     runs-on: ubuntu-latest
     environment:
       name: pruebas
@@ -115,15 +119,15 @@ jobs:
       - name: Autenticarse con Google Cloud
         uses: google-github-actions/auth@v3
         with:
-          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
-          service_account: ${{ vars.GCP_DEPLOY_SA }}
+          workload_identity_provider: ${{ env.GCP_WIF_PROVIDER }}
+          service_account: ${{ env.GCP_DEPLOY_SA }}
 
       - uses: google-github-actions/setup-gcloud@v3
 
       - name: Construir y subir la imagen
         id: imagen
         run: |
-          IMAGE="${REGION}-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/volkeo/app:${{ github.event.workflow_run.head_sha || github.sha }}"
+          IMAGE="${REGION}-docker.pkg.dev/${{ env.GCP_PROJECT_ID }}/volkeo/app:${{ github.event.workflow_run.head_sha || github.sha }}"
           gcloud auth configure-docker "${REGION}-docker.pkg.dev" --quiet
           docker build -t "$IMAGE" .
           docker push "$IMAGE"
@@ -132,7 +136,7 @@ jobs:
       - name: Preparar variables
         id: config
         run: |
-          PROJECT_ID="${{ vars.GCP_PROJECT_ID }}"
+          PROJECT_ID="${{ env.GCP_PROJECT_ID }}"
           PROJECT_NUMBER="$(gcloud projects describe "$PROJECT_ID" --format='value(projectNumber)')"
           URL="https://${SERVICE}-${PROJECT_NUMBER}.${REGION}.run.app"
           CONNECTION="${PROJECT_ID}:${REGION}:${SQL_INSTANCE}"

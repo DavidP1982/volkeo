@@ -57,7 +57,7 @@ bash setup-gcp.sh ID_DEL_PROYECTO
 
 ### 4. Darle esos valores a GitHub
 
-En GitHub: repositorio **volkeo > Settings > Secrets and variables > Actions > pestaña Variables > New repository variable**, y crea las tres con el nombre y valor que imprimió el comando. (Si estás trabajando con Claude, basta con pegárselos en el chat.)
+Los valores del proyecto `volkeo-pruebas` ya están escritos en `.github/workflows/deploy-staging.yml`. Si algún día se usa otro proyecto, en GitHub ve a **Settings > Secrets and variables > Actions > Variables** y crea `GCP_PROJECT_ID`, `GCP_WIF_PROVIDER` y `GCP_DEPLOY_SA` con los valores nuevos: tienen prioridad sobre los escritos en el archivo.
 
 ### 5. Primera publicación
 
