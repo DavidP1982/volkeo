@@ -19,6 +19,9 @@ jobs:
   calidad:
     name: Formato, análisis y pruebas
     runs-on: ubuntu-latest
+    permissions:
+      # Solo para subir composer.lock la primera vez que se genera.
+      contents: write
 
     services:
       mariadb:
@@ -61,14 +64,6 @@ jobs:
             composer update --no-interaction --prefer-dist --no-progress
           fi
 
-      - name: Guardar composer.lock generado
-        if: github.event_name == 'push'
-        uses: actions/upload-artifact@v4
-        with:
-          name: composer-lock
-          path: composer.lock
-          retention-days: 7
-
       - name: Preparar entorno
         run: |
           cp .env.example .env
@@ -82,3 +77,19 @@ jobs:
 
       - name: Pruebas (Pest)
         run: composer test
+
+      # Si la rama no tenía composer.lock, se genera arriba con "composer update".
+      # Una vez que formato, análisis y pruebas pasan, se guarda en la rama para
+      # que todas las instalaciones usen exactamente las mismas versiones.
+      - name: Guardar composer.lock en la rama
+        if: github.event_name == 'push'
+        run: |
+          if git ls-files --error-unmatch composer.lock > /dev/null 2>&1; then
+            echo "composer.lock ya está en el repositorio."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add composer.lock
+          git commit -m "Fija las versiones de dependencias (composer.lock)"
+          git push
