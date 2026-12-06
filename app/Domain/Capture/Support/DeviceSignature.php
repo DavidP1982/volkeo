@@ -60,6 +60,6 @@ final class DeviceSignature
             return false;
         }
 
-        return abs(time() - (int) $timestamp) <= self::MAX_CLOCK_SKEW;
+        return abs(now()->getTimestamp() - (int) $timestamp) <= self::MAX_CLOCK_SKEW;
     }
 }
