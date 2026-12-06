@@ -15,9 +15,6 @@
 name: Servidor de pruebas
 
 on:
-  # TEMPORAL: prueba del primer despliegue desde la rama del PR. Se quita antes de fusionar.
-  push:
-    branches: [claude/project-thread-d9uc24]
   workflow_run:
     workflows: [CI]
     types: [completed]
@@ -101,7 +98,7 @@ jobs:
   publicar:
     name: Publicar en el servidor de pruebas
     if: >-
-      github.event_name == 'workflow_dispatch' || github.event_name == 'push' ||
+      github.event_name == 'workflow_dispatch' ||
       (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
     runs-on: ubuntu-latest
     environment:
