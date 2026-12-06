@@ -24,6 +24,7 @@ class SiteFactory extends Factory
     {
         return [
             'type' => fake()->randomElement(SiteType::cases()),
+            'geofence' => null,
             'name' => 'Sitio '.fake()->unique()->city(),
             'city' => fake()->city(),
             'state' => 'Jalisco',

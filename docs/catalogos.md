@@ -1,4 +1,4 @@
-# Catálogos (CAT-01, CAT-03 a CAT-07)
+# Catálogos (CAT-01 a CAT-07)
 
 Datos base de cada cliente que se eligen al registrar un acarreo. Viven en `app/Domain/Catalogs`.
 
@@ -28,7 +28,13 @@ Datos base de cada cliente que se eligen al registrar un acarreo. Viven en `app/
 - QR: el contenido es `VK1.<cliente>.<camión>.<versión>.<firma>`, con firma HMAC-SHA256 (128 bits) y llave derivada de `APP_KEY` (`TruckQrCode`). "Generar QR nuevo" sube `qr_version` e invalida los impresos. **Si cambia `APP_KEY`, todos los QR impresos dejan de valer.**
 - La hoja imprimible está en `/catalogos/camiones/{id}/qr`.
 
+## Geocerca (CAT-02)
+
+- En el formulario del sitio, un mapa de Leaflet con mapas de OpenStreetMap y Geoman permite dibujar, editar o borrar un polígono (`resources/js/geofence-map.js`, cargado solo en esa pantalla).
+- Se guarda en `sites.geofence` como lista de pares `[lat, lng]` (no GeoJSON, que usa `[lng, lat]`), redondeados a 6 decimales. Se valida: de 3 a 200 puntos, latitud entre -90 y 90 y longitud entre -180 y 180.
+- `Site::containsPoint($lat, $lng)` dice si un punto GPS cae dentro (nulo si el sitio no tiene geocerca). La usará la captura (CAP) para alertar acarreos registrados fuera del sitio.
+- Los mosaicos de OpenStreetMap son gratuitos para uso moderado (su política pide no hacer uso intensivo). Si el uso crece, cambiar a un proveedor con cuenta (MapTiler, Google Maps) en `geofence-map.js`.
+
 ## Pendiente
 
-- CAT-02: geocerca dibujada en mapa (la columna `sites.geofence` ya existe).
 - CAT-08: importación desde Excel.

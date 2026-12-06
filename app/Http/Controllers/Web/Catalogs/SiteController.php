@@ -50,7 +50,7 @@ final class SiteController extends Controller
 
     public function store(SiteRequest $request, SaveSite $save): RedirectResponse
     {
-        $site = $save->handle($this->actor($request), $request->validated());
+        $site = $save->handle($this->actor($request), $request->siteData());
 
         return redirect()->route('catalogs.sites.edit', $site)->with('status', 'Sitio creado. Ahora puedes agregar sus frentes.');
     }
@@ -64,7 +64,7 @@ final class SiteController extends Controller
 
     public function update(SiteRequest $request, Site $site, SaveSite $save): RedirectResponse
     {
-        $save->handle($this->actor($request), $request->validated(), $site);
+        $save->handle($this->actor($request), $request->siteData(), $site);
 
         return redirect()->route('catalogs.sites.index')->with('status', 'Sitio actualizado.');
     }

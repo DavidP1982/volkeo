@@ -13,6 +13,23 @@
             <x-field name="city" label="Ciudad o municipio" :value="old('city', $site->city)" maxlength="120" />
             <x-field name="state" label="Estado" :value="old('state', $site->state)" maxlength="120" />
         </div>
+        <div class="mb-5">
+            <div class="mb-1 flex items-center justify-between gap-4">
+                <span class="text-sm font-semibold">Geocerca (opcional)</span>
+                @if ($canEdit)
+                    <button type="button" data-geofence-locate class="text-sm font-semibold text-brand-ink hover:underline">Ir a mi ubicación</button>
+                @endif
+            </div>
+            <p class="mb-2 text-sm text-ink-soft">Dibuja el contorno del sitio con el botón del polígono. Sirve para avisar si un acarreo se registra fuera del sitio.</p>
+            <input type="hidden" id="geofence" name="geofence" value="{{ old('geofence', $site->geofence ? json_encode($site->geofence) : '') }}">
+            <div data-geofence-map data-input="geofence" data-readonly="{{ $canEdit ? '0' : '1' }}" class="h-80 rounded-lg ring-1 ring-line" role="application" aria-label="Mapa para dibujar la geocerca"></div>
+            @error('geofence')
+                <p class="mt-1 text-sm text-danger">{{ $message }}</p>
+            @enderror
+            @if ($errors->has('geofence.*'))
+                <p class="mt-1 text-sm text-danger">La geocerca no es válida. Vuelve a dibujarla.</p>
+            @endif
+        </div>
         <x-checkbox name="is_active" label="Activo (se ofrece al registrar acarreos)" :checked="old('is_active', $site->is_active)" />
     </x-catalogs.form>
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domain\Catalogs\Models;
 
 use App\Domain\Catalogs\Enums\SiteType;
+use App\Domain\Catalogs\Support\Geofence;
 use App\Support\Tenancy\BelongsToTenant;
 use Database\Factories\SiteFactory;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
@@ -26,7 +27,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string|null $postal_code
  * @property string|null $city
  * @property string|null $state
- * @property array<int, array{0: float, 1: float}>|null $geofence
+ * @property list<array{0: float, 1: float}>|null $geofence Polígono [lat, lng] (CAT-02).
  * @property bool $is_active
  */
 #[UseFactory(SiteFactory::class)]
@@ -38,7 +39,7 @@ class Site extends Model
     use HasFactory;
 
     protected $fillable = [
-        'type', 'name', 'address', 'postal_code', 'city', 'state', 'is_active',
+        'type', 'name', 'address', 'postal_code', 'city', 'state', 'geofence', 'is_active',
     ];
 
     /**
@@ -49,6 +50,15 @@ class Site extends Model
     public function faces(): HasMany
     {
         return $this->hasMany(Face::class);
+    }
+
+    /**
+     * Indica si un punto GPS cae dentro de la geocerca del sitio.
+     * Sin geocerca dibujada, no se puede saber: devuelve nulo.
+     */
+    public function containsPoint(float $lat, float $lng): ?bool
+    {
+        return $this->geofence === null ? null : Geofence::contains($this->geofence, $lat, $lng);
     }
 
     /**
