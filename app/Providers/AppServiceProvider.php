@@ -19,6 +19,8 @@ use App\Domain\Catalogs\Policies\HaulRoutePolicy;
 use App\Domain\Catalogs\Policies\MaterialPolicy;
 use App\Domain\Catalogs\Policies\SitePolicy;
 use App\Domain\Catalogs\Policies\TruckPolicy;
+use App\Domain\Hauls\Models\Haul;
+use App\Domain\Hauls\Policies\HaulPolicy;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
@@ -65,5 +67,6 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Driver::class, DriverPolicy::class);
         Gate::policy(Truck::class, TruckPolicy::class);
         Gate::policy(Device::class, DevicePolicy::class);
+        Gate::policy(Haul::class, HaulPolicy::class);
     }
 }

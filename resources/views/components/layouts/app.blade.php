@@ -23,6 +23,9 @@
                         'catalogs.carriers.index' => \App\Domain\Catalogs\Models\Carrier::class,
                     ])->filter(fn ($model) => auth()->user()->can('viewAny', $model))->keys()->first();
                 @endphp
+                @can('viewAny', \App\Domain\Hauls\Models\Haul::class)
+                    <a href="{{ route('hauls.index') }}" @class(['hover:text-brand', 'text-brand' => request()->routeIs('hauls.*')])>Acarreos</a>
+                @endcan
                 @if ($catalogHome)
                     <a href="{{ route($catalogHome) }}" @class(['hover:text-brand', 'text-brand' => request()->routeIs('catalogs.*')])>Catálogos</a>
                 @endif

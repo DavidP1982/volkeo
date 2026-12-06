@@ -37,6 +37,12 @@ class HaulEvent extends Model
 
     public const string PHOTO_ADDED = 'photo_added';
 
+    public const string VALIDATED = 'validated';
+
+    public const string REJECTED = 'rejected';
+
+    public const string CORRECTED = 'corrected';
+
     public const UPDATED_AT = null;
 
     protected $guarded = ['*'];
@@ -49,6 +55,42 @@ class HaulEvent extends Model
         static::deleting(function (): never {
             throw new LogicException('El historial de un acarreo no se borra.');
         });
+    }
+
+    /**
+     * Agrega un renglón al historial de $haul por una acción de un usuario.
+     *
+     * @param  array<string, mixed>|null  $before
+     * @param  array<string, mixed>|null  $after
+     */
+    public static function log(Haul $haul, string $action, User $user, ?array $before, ?array $after, ?string $reason = null): self
+    {
+        $event = new self;
+        $event->forceFill([
+            'haul_id' => $haul->id,
+            'action' => $action,
+            'before' => $before,
+            'after' => $after,
+            'reason' => $reason,
+            'user_id' => $user->id,
+        ])->save();
+
+        return $event;
+    }
+
+    /**
+     * Texto de la acción para el historial.
+     */
+    public function label(): string
+    {
+        return match ($this->action) {
+            self::CREATED => 'Registrado',
+            self::PHOTO_ADDED => 'Foto agregada',
+            self::VALIDATED => 'Validado',
+            self::REJECTED => 'Rechazado',
+            self::CORRECTED => 'Corregido',
+            default => $this->action,
+        };
     }
 
     /**
