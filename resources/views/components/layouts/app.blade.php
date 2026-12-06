@@ -15,6 +15,16 @@
         <div class="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
             <a href="{{ route('panel') }}" class="text-2xl"><x-logo dark /></a>
             <nav class="flex items-center gap-6 text-sm font-semibold">
+                @php
+                    $catalogHome = collect([
+                        'catalogs.sites.index' => \App\Domain\Catalogs\Models\Site::class,
+                        'catalogs.materials.index' => \App\Domain\Catalogs\Models\Material::class,
+                        'catalogs.carriers.index' => \App\Domain\Catalogs\Models\Carrier::class,
+                    ])->filter(fn ($model) => auth()->user()->can('viewAny', $model))->keys()->first();
+                @endphp
+                @if ($catalogHome)
+                    <a href="{{ route($catalogHome) }}" @class(['hover:text-brand', 'text-brand' => request()->routeIs('catalogs.*')])>Catálogos</a>
+                @endif
                 @can('audit.view')
                     <a href="{{ route('audit.index') }}" @class(['hover:text-brand', 'text-brand' => request()->routeIs('audit.*')])>Bitácora</a>
                 @endcan

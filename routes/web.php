@@ -3,6 +3,12 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\Web\AuditLogController;
+use App\Http\Controllers\Web\Catalogs\CarrierController;
+use App\Http\Controllers\Web\Catalogs\DriverController;
+use App\Http\Controllers\Web\Catalogs\FaceController;
+use App\Http\Controllers\Web\Catalogs\HaulRouteController;
+use App\Http\Controllers\Web\Catalogs\MaterialController;
+use App\Http\Controllers\Web\Catalogs\SiteController;
 use App\Http\Controllers\Web\InvitationController;
 use App\Http\Controllers\Web\PanelController;
 use App\Http\Controllers\Web\SecurityController;
@@ -27,5 +33,35 @@ Route::middleware('auth')->group(function (): void {
     Route::middleware(EnsureTwoFactorIsEnabled::class)->group(function (): void {
         Route::get('/panel', PanelController::class)->name('panel');
         Route::get('/panel/bitacora', [AuditLogController::class, 'index'])->name('audit.index');
+
+        // Catálogos (CAT-01, 05, 06, 07). Los registros no se borran: se desactivan.
+        Route::prefix('catalogos')->name('catalogs.')->group(function (): void {
+            Route::resource('sitios', SiteController::class)
+                ->except(['show', 'destroy'])
+                ->parameters(['sitios' => 'site'])
+                ->names('sites');
+            Route::post('sitios/{site}/frentes', [FaceController::class, 'store'])->name('faces.store');
+            Route::put('frentes/{face}', [FaceController::class, 'update'])->name('faces.update');
+
+            Route::resource('materiales', MaterialController::class)
+                ->except(['show', 'destroy'])
+                ->parameters(['materiales' => 'material'])
+                ->names('materials');
+
+            Route::resource('transportistas', CarrierController::class)
+                ->except(['show', 'destroy'])
+                ->parameters(['transportistas' => 'carrier'])
+                ->names('carriers');
+
+            Route::resource('choferes', DriverController::class)
+                ->except(['show', 'destroy'])
+                ->parameters(['choferes' => 'driver'])
+                ->names('drivers');
+
+            Route::resource('rutas', HaulRouteController::class)
+                ->except(['show', 'destroy'])
+                ->parameters(['rutas' => 'haulRoute'])
+                ->names('routes');
+        });
     });
 });

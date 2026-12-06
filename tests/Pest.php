@@ -16,3 +16,17 @@ declare(strict_types=1);
 pest()->extend(Tests\TestCase::class)
     ->use(Illuminate\Foundation\Testing\RefreshDatabase::class)
     ->in('Feature');
+
+/**
+ * Ejecuta $callback con $tenant como cliente activo, por ejemplo para crear
+ * datos de prueba de modelos que usan BelongsToTenant.
+ *
+ * @template T
+ *
+ * @param  Closure(): T  $callback
+ * @return T
+ */
+function inTenant(App\Domain\Tenants\Models\Tenant $tenant, Closure $callback): mixed
+{
+    return app(App\Support\Tenancy\TenantContext::class)->run($tenant, $callback);
+}
