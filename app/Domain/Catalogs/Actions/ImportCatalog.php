@@ -285,11 +285,9 @@ final readonly class ImportCatalog
     {
         $compact = fn (?string $value): ?string => $value === null ? null : strtoupper((string) preg_replace('/[\s\-]+/', '', $value));
 
-        if (array_key_exists('is_active', $data)) {
-            $data['is_active'] = $this->boolean($data['is_active']);
-        }
+        $active = array_key_exists('is_active', $data) ? ['is_active' => $this->boolean($data['is_active'])] : [];
 
-        return match ($type) {
+        $normalized = match ($type) {
             CatalogImportType::Materials => [...$data, 'unit' => $this->unit($data['unit'] ?? null)],
             CatalogImportType::Carriers => [...$data, 'rfc' => isset($data['rfc']) ? strtoupper($data['rfc']) : null],
             CatalogImportType::Drivers => $data,
@@ -300,6 +298,8 @@ final readonly class ImportCatalog
                 'tag' => $compact($data['tag'] ?? null),
             ],
         };
+
+        return [...$normalized, ...$active];
     }
 
     /**
