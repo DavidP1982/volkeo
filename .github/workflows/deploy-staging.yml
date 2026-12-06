@@ -1,0 +1,196 @@
+# Servidor de pruebas (staging) de Volkeo en Google Cloud Run.
+#
+# - En cada pull request que toca la imagen o los datos de ejemplo: la construye
+#   y la prueba (migra y siembra datos contra MySQL 8.4 y revisa /up). No publica nada.
+# - Cuando la integración continua (CI) pasa en main: construye la imagen,
+#   la sube a Artifact Registry, corre las migraciones y publica la nueva versión.
+# - A mano (Actions > Servidor de pruebas > Run workflow): vuelve a publicar y,
+#   si se elige, borra la base de pruebas y la llena con datos de ejemplo.
+#
+# No usa llaves ni contraseñas guardadas en GitHub: se autentica con Google
+# por Workload Identity Federation. GCP_PROJECT_ID, GCP_WIF_PROVIDER y
+# GCP_DEPLOY_SA no son secretos (los imprime deploy/staging/setup-gcp.sh);
+# sus valores están abajo y se pueden reemplazar con variables del repositorio.
+# Guía completa: docs/despliegue-pruebas.md
+name: Servidor de pruebas
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  pull_request:
+    paths:
+      - Dockerfile
+      - composer.json
+      - composer.lock
+      - database/seeders/**
+      - database/factories/**
+      - .dockerignore
+      - docker/**
+      - .github/workflows/deploy-staging.yml
+  workflow_dispatch:
+    inputs:
+      reset_data:
+        description: 'Borrar la base de pruebas y llenarla con datos de ejemplo'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: staging-${{ github.event_name == 'pull_request' && github.ref || 'deploy' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  GCP_PROJECT_ID: ${{ vars.GCP_PROJECT_ID || 'volkeo-pruebas' }}
+  GCP_WIF_PROVIDER: ${{ vars.GCP_WIF_PROVIDER || 'projects/612059551184/locations/global/workloadIdentityPools/github/providers/volkeo-repo' }}
+  GCP_DEPLOY_SA: ${{ vars.GCP_DEPLOY_SA || 'volkeo-deployer@volkeo-pruebas.iam.gserviceaccount.com' }}
+  REGION: ${{ vars.GCP_REGION || 'us-central1' }}
+  SERVICE: volkeo-staging
+  SQL_INSTANCE: volkeo-staging
+
+jobs:
+  probar-imagen:
+    name: Construir y probar la imagen
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_DATABASE: volkeo
+          MYSQL_USER: volkeo
+          MYSQL_PASSWORD: secret
+          MYSQL_ROOT_PASSWORD: secret
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -psecret"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Construir la imagen
+        run: docker build -t volkeo:pr .
+
+      - name: Correr migraciones y arrancar
+        run: |
+          APP_KEY="base64:$(openssl rand -base64 32)"
+          COMMON="--network host -e APP_ENV=staging -e APP_DEBUG=false -e APP_KEY=$APP_KEY -e LOG_CHANNEL=stderr \
+            -e DB_CONNECTION=mysql -e DB_HOST=127.0.0.1 -e DB_PORT=3306 -e DB_DATABASE=volkeo \
+            -e DB_USERNAME=volkeo -e DB_PASSWORD=secret -e SESSION_DRIVER=database -e CACHE_STORE=database \
+            -e QUEUE_CONNECTION=sync -e PORT=8080"
+          docker run --rm $COMMON volkeo:pr php artisan migrate:fresh --seed --force
+          docker run -d --name volkeo $COMMON volkeo:pr
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8080/up > /dev/null; then echo "La aplicación respondió en /up"; break; fi
+            sleep 2
+          done
+          curl -fsS http://127.0.0.1:8080/up > /dev/null
+          curl -fsS -o /dev/null -w "Página de inicio: HTTP %{http_code}\n" -H "X-Forwarded-Proto: https" http://127.0.0.1:8080/
+
+      - name: Registro del contenedor
+        if: always()
+        run: docker logs volkeo || true
+
+  publicar:
+    name: Publicar en el servidor de pruebas
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    environment:
+      name: pruebas
+      url: ${{ steps.publicar.outputs.url }}
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Autenticarse con Google Cloud
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ env.GCP_WIF_PROVIDER }}
+          service_account: ${{ env.GCP_DEPLOY_SA }}
+
+      - uses: google-github-actions/setup-gcloud@v3
+
+      - name: Construir y subir la imagen
+        id: imagen
+        run: |
+          IMAGE="${REGION}-docker.pkg.dev/${{ env.GCP_PROJECT_ID }}/volkeo/app:${{ github.event.workflow_run.head_sha || github.sha }}"
+          gcloud auth configure-docker "${REGION}-docker.pkg.dev" --quiet
+          docker build -t "$IMAGE" .
+          docker push "$IMAGE"
+          echo "image=$IMAGE" >> "$GITHUB_OUTPUT"
+
+      - name: Preparar variables
+        id: config
+        run: |
+          PROJECT_ID="${{ env.GCP_PROJECT_ID }}"
+          PROJECT_NUMBER="$(gcloud projects describe "$PROJECT_ID" --format='value(projectNumber)')"
+          URL="https://${SERVICE}-${PROJECT_NUMBER}.${REGION}.run.app"
+          CONNECTION="${PROJECT_ID}:${REGION}:${SQL_INSTANCE}"
+          # Separadas con "@" porque APP_NAME y otros valores podrían llevar comas.
+          ENV_VARS="APP_NAME=Volkeo pruebas@APP_ENV=staging@APP_DEBUG=false@APP_URL=${URL}"
+          ENV_VARS="${ENV_VARS}@APP_LOCALE=es_MX@APP_FALLBACK_LOCALE=es@APP_FAKER_LOCALE=es_MX"
+          ENV_VARS="${ENV_VARS}@LOG_CHANNEL=stderr@LOG_LEVEL=info"
+          ENV_VARS="${ENV_VARS}@DB_CONNECTION=mysql@DB_SOCKET=/cloudsql/${CONNECTION}@DB_DATABASE=volkeo@DB_USERNAME=volkeo"
+          ENV_VARS="${ENV_VARS}@SESSION_DRIVER=database@SESSION_SECURE_COOKIE=true@CACHE_STORE=database@QUEUE_CONNECTION=sync"
+          ENV_VARS="${ENV_VARS}@MAIL_MAILER=log@FILESYSTEM_DISK=local"
+          {
+            echo "url=$URL"
+            echo "connection=$CONNECTION"
+            echo "env_vars=$ENV_VARS"
+            echo "runtime_sa=volkeo-staging-run@${PROJECT_ID}.iam.gserviceaccount.com"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Correr migraciones
+        run: |
+          if [ "${{ inputs.reset_data }}" = "true" ]; then
+            ARGS="php,artisan,migrate:fresh,--seed,--force"
+          else
+            ARGS="php,artisan,migrate,--force"
+          fi
+          gcloud run jobs deploy "${SERVICE}-migrate" \
+            --region "$REGION" \
+            --image "${{ steps.imagen.outputs.image }}" \
+            --args "$ARGS" \
+            --service-account "${{ steps.config.outputs.runtime_sa }}" \
+            --set-cloudsql-instances "${{ steps.config.outputs.connection }}" \
+            --set-env-vars "^@^${{ steps.config.outputs.env_vars }}" \
+            --set-secrets "APP_KEY=volkeo-staging-app-key:latest,DB_PASSWORD=volkeo-staging-db-password:latest" \
+            --max-retries 0 \
+            --task-timeout 10m \
+            --execute-now --wait
+
+      - name: Publicar la nueva versión
+        id: publicar
+        run: |
+          gcloud run deploy "$SERVICE" \
+            --region "$REGION" \
+            --image "${{ steps.imagen.outputs.image }}" \
+            --service-account "${{ steps.config.outputs.runtime_sa }}" \
+            --add-cloudsql-instances "${{ steps.config.outputs.connection }}" \
+            --set-env-vars "^@^${{ steps.config.outputs.env_vars }}" \
+            --set-secrets "APP_KEY=volkeo-staging-app-key:latest,DB_PASSWORD=volkeo-staging-db-password:latest" \
+            --allow-unauthenticated \
+            --port 8080 \
+            --memory 512Mi \
+            --cpu 1 \
+            --min-instances 0 \
+            --max-instances 2 \
+            --quiet
+          echo "url=${{ steps.config.outputs.url }}" >> "$GITHUB_OUTPUT"
+          echo "### Servidor de pruebas actualizado" >> "$GITHUB_STEP_SUMMARY"
+          echo "${{ steps.config.outputs.url }}" >> "$GITHUB_STEP_SUMMARY"
