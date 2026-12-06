@@ -42,9 +42,11 @@ Route::middleware('auth')->group(function (): void {
         Route::get('/panel', PanelController::class)->name('panel');
         Route::get('/panel/bitacora', [AuditLogController::class, 'index'])->name('audit.index');
 
-        // Acarreos (ACA-01, 02, 03): nunca se borran; se validan, rechazan o corrigen con motivo.
+        // Acarreos (ACA-01, 02, 03, 04): nunca se borran; se validan, rechazan o corrigen con motivo.
         Route::get('/acarreos', [HaulController::class, 'index'])->name('hauls.index');
         Route::post('/acarreos/validar', [HaulController::class, 'bulkValidate'])->name('hauls.bulk-validate');
+        Route::get('/acarreos/exportar/excel', [HaulController::class, 'exportExcel'])->middleware('throttle:20,1')->name('hauls.export.excel');
+        Route::get('/acarreos/exportar/pdf', [HaulController::class, 'exportPdf'])->middleware('throttle:10,1')->name('hauls.export.pdf');
         Route::get('/acarreos/{haul}', [HaulController::class, 'show'])->name('hauls.show');
         Route::post('/acarreos/{haul}/validar', [HaulController::class, 'validateHaul'])->name('hauls.validate');
         Route::post('/acarreos/{haul}/rechazar', [HaulController::class, 'reject'])->name('hauls.reject');
