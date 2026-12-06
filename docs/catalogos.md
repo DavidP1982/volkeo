@@ -1,4 +1,4 @@
-# Catálogos (CAT-01 a CAT-07)
+# Catálogos (CAT-01 a CAT-08)
 
 Datos base de cada cliente que se eligen al registrar un acarreo. Viven en `app/Domain/Catalogs`.
 
@@ -35,6 +35,13 @@ Datos base de cada cliente que se eligen al registrar un acarreo. Viven en `app/
 - `Site::containsPoint($lat, $lng)` dice si un punto GPS cae dentro (nulo si el sitio no tiene geocerca). La usará la captura (CAP) para alertar acarreos registrados fuera del sitio.
 - Los mosaicos de OpenStreetMap son gratuitos para uso moderado (su política pide no hacer uso intensivo). Si el uso crece, cambiar a un proveedor con cuenta (MapTiler, Google Maps) en `geofence-map.js`.
 
-## Pendiente
+## Importación desde Excel (CAT-08)
 
-- CAT-08: importación desde Excel.
+- Pantalla en `/catalogos/importar` (pestaña "Importar"), para materiales, transportistas, choferes y camiones. Sitios y rutas se capturan en pantalla porque necesitan la geocerca y dos sitios.
+- Cada catálogo tiene plantilla descargable solo con encabezados (`CatalogTemplate`). Las columnas y su ayuda viven en `CatalogImportType::columns()`; los encabezados se comparan sin acentos ni mayúsculas.
+- `ImportCatalog` es todo o nada: lee la primera hoja, valida todas las filas con las mismas reglas que los formularios y solo si no hay errores guarda en una transacción. Los errores se muestran por fila de Excel (máximo 100).
+- Cada fila se busca por su llave sin distinguir mayúsculas (nombre; número económico en camiones). Si existe se actualiza y las celdas vacías conservan lo guardado; si no, se crea. Placas y tags no pueden repetirse ni chocar con otro camión.
+- Choferes y camiones mencionan transportista y material por nombre; deben existir en el mismo cliente.
+- Cada alta o cambio pasa por la Action del catálogo (bitácora `catalogs`), más un registro `catalog_imported` con los totales.
+- Límites: solo `.xlsx`, 2 MB y 1,000 renglones. El archivo no se guarda: se lee del temporal de la subida. La cuenta bancaria del transportista no se importa.
+- Permiso: el mismo que para dar de alta en ese catálogo (`create` de su Policy).

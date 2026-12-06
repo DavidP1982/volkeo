@@ -26,6 +26,18 @@
                 ]) @if ($current) aria-current="page" @endif>{{ $tabLabel }}</a>
             @endcan
         @endforeach
+        @php
+            $canImport = collect(\App\Domain\Catalogs\Enums\CatalogImportType::cases())
+                ->contains(fn ($type) => auth()->user()->can('create', $type->modelClass()));
+            $importing = request()->routeIs('catalogs.import.*');
+        @endphp
+        @if ($canImport)
+            <a href="{{ route('catalogs.import.create') }}" @class([
+                '-mb-px whitespace-nowrap border-b-4 px-4 py-2',
+                'border-brand text-ink' => $importing,
+                'border-transparent text-ink-soft hover:text-ink' => ! $importing,
+            ]) @if ($importing) aria-current="page" @endif>Importar</a>
+        @endif
     </nav>
 
     <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
