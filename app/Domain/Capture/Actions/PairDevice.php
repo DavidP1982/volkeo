@@ -55,6 +55,9 @@ final readonly class PairDevice
                 log: AuditLogger::DEVICES,
             );
 
+            // Se carga aquí, con el cliente activo: fuera de él el global scope no la encuentra.
+            $device->load('site');
+
             return ['device' => $device, 'key' => $key];
         });
     }
