@@ -5,8 +5,20 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Domain\Audit\Listeners\RecordSecurityEvents;
+use App\Domain\Catalogs\Models\Carrier;
+use App\Domain\Catalogs\Models\Driver;
+use App\Domain\Catalogs\Models\HaulRoute;
+use App\Domain\Catalogs\Models\Material;
+use App\Domain\Catalogs\Models\Site;
+use App\Domain\Catalogs\Policies\CarrierPolicy;
+use App\Domain\Catalogs\Policies\DriverPolicy;
+use App\Domain\Catalogs\Policies\HaulRoutePolicy;
+use App\Domain\Catalogs\Policies\MaterialPolicy;
+use App\Domain\Catalogs\Policies\SitePolicy;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 
@@ -36,5 +48,16 @@ class AppServiceProvider extends ServiceProvider
 
         // Bitácora de eventos de acceso y seguridad (AUD-01).
         Event::subscribe(RecordSecurityEvents::class);
+
+        // URLs en español: /catalogos/sitios/nuevo y /catalogos/sitios/5/editar.
+        Route::resourceVerbs(['create' => 'nuevo', 'edit' => 'editar']);
+
+        // Policies de catálogos (CAT): los modelos viven en app/Domain, fuera
+        // de la ruta que Laravel adivina, así que se registran a mano.
+        Gate::policy(Site::class, SitePolicy::class);
+        Gate::policy(HaulRoute::class, HaulRoutePolicy::class);
+        Gate::policy(Material::class, MaterialPolicy::class);
+        Gate::policy(Carrier::class, CarrierPolicy::class);
+        Gate::policy(Driver::class, DriverPolicy::class);
     }
 }

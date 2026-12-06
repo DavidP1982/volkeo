@@ -21,6 +21,9 @@ final class AuditLogger
 {
     public const string SECURITY = 'security';
 
+    /** Altas y cambios en catálogos (sitios, camiones, transportistas...). */
+    public const string CATALOGS = 'catalogs';
+
     public function __construct(
         private readonly TenantContext $context,
         private readonly Request $request,
