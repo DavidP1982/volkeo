@@ -10,7 +10,7 @@ Esta carpeta es el manual técnico del proyecto: lo que alguien necesita para en
 | [desarrollo.md](desarrollo.md) | Cómo instalar el proyecto en tu computadora y el flujo de trabajo con GitHub | Inicial |
 | [despliegue-pruebas.md](despliegue-pruebas.md) | Servidor de pruebas en Google Cloud: cómo se arma, cuánto cuesta y cómo se opera | Inicial |
 | [dispositivos.md](dispositivos.md) | Alta, vinculación y revocación de celulares y arcos; cómo firmar la API de dispositivos | Fase 2 |
-| [adr/](adr/) | Registro de decisiones técnicas (por qué se eligió cada cosa) | 7 decisiones |
+| [adr/](adr/) | Registro de decisiones técnicas (por qué se eligió cada cosa) | 8 decisiones |
 | `seguridad.md` | Controles de seguridad y cómo se prueban | Fase 1 |
 | `modelo-de-datos.md` | Tablas, relaciones y diagrama | Fase 1 |
 | `api.md` | Referencia de las APIs (generada con Scribe) | Fase 2 |
