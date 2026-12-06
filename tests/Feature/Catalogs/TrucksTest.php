@@ -51,12 +51,18 @@ it('crea un camión con placa normalizada y foto privada con nombre UUID', funct
 });
 
 it('rechaza un archivo que no es imagen aunque diga .jpg', function (): void {
+    // Archivo real (no UploadedFile::fake, que reporta el tipo por la extensión)
+    // para comprobar que se valida por el contenido.
+    $path = tempnam(sys_get_temp_dir(), 'vk');
+    file_put_contents($path, '<?php echo "hola";');
+    $fakeJpg = new UploadedFile($path, 'foto.jpg', 'image/jpeg', null, true);
+
     $this->actingAs($this->manager)
         ->post('/catalogos/camiones', [
             'economic_number' => 'C-102',
             'plate' => 'ABC1234',
             'capacity' => '14',
-            'photo' => UploadedFile::fake()->createWithContent('foto.jpg', '<?php echo "hola";'),
+            'photo' => $fakeJpg,
         ])
         ->assertSessionHasErrors('photo');
 

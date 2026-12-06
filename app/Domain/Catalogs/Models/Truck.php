@@ -49,6 +49,9 @@ class Truck extends Model
     /** Disco privado de las fotos: fuera de public/ (regla 9). */
     public const string PHOTO_DISK = 'local';
 
+    /** Un camión nuevo empieza con el QR versión 1 (igual que el default de la tabla). */
+    protected $attributes = ['qr_version' => 1];
+
     protected $fillable = [
         'economic_number', 'plate', 'capacity', 'capacity_adjustment', 'tag',
         'carrier_id', 'driver_id', 'material_id', 'is_active',
