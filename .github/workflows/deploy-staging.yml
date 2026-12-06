@@ -1,7 +1,7 @@
 # Servidor de pruebas (staging) de Volkeo en Google Cloud Run.
 #
-# - En cada pull request que toca la imagen: la construye y la prueba
-#   (arranca contra MySQL 8.4 y revisa /up). No publica nada.
+# - En cada pull request que toca la imagen o los datos de ejemplo: la construye
+#   y la prueba (migra y siembra datos contra MySQL 8.4 y revisa /up). No publica nada.
 # - Cuando la integración continua (CI) pasa en main: construye la imagen,
 #   la sube a Artifact Registry, corre las migraciones y publica la nueva versión.
 # - A mano (Actions > Servidor de pruebas > Run workflow): vuelve a publicar y,
@@ -22,6 +22,10 @@ on:
   pull_request:
     paths:
       - Dockerfile
+      - composer.json
+      - composer.lock
+      - database/seeders/**
+      - database/factories/**
       - .dockerignore
       - docker/**
       - .github/workflows/deploy-staging.yml
@@ -82,7 +86,7 @@ jobs:
             -e DB_CONNECTION=mysql -e DB_HOST=127.0.0.1 -e DB_PORT=3306 -e DB_DATABASE=volkeo \
             -e DB_USERNAME=volkeo -e DB_PASSWORD=secret -e SESSION_DRIVER=database -e CACHE_STORE=database \
             -e QUEUE_CONNECTION=sync -e PORT=8080"
-          docker run --rm $COMMON volkeo:pr php artisan migrate --force
+          docker run --rm $COMMON volkeo:pr php artisan migrate:fresh --seed --force
           docker run -d --name volkeo $COMMON volkeo:pr
           for i in $(seq 1 30); do
             if curl -fsS http://127.0.0.1:8080/up > /dev/null; then echo "La aplicación respondió en /up"; break; fi
