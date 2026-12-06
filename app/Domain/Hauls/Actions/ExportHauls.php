@@ -68,7 +68,7 @@ final readonly class ExportHauls
         $hauls = $query->with('site', 'truck', 'carrier', 'material')->orderBy('occurred_at')->orderBy('id')->get();
         $this->record($actor, 'pdf', $filters, $count);
 
-        $byCarrier = $hauls->groupBy(fn (Haul $haul): string => $haul->carrier?->name ?? 'Sin transportista')
+        $byCarrier = $hauls->groupBy(fn (Haul $haul): string => $haul->carrier->name ?? 'Sin transportista')
             ->map(fn ($group) => ['trips' => $group->count(), 'volume' => $group->sum(fn ($haul) => (float) $haul->volume)])
             ->sortKeys();
 
