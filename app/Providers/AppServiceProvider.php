@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Domain\Audit\Listeners\RecordSecurityEvents;
+use App\Domain\Capture\Models\Device;
+use App\Domain\Capture\Policies\DevicePolicy;
 use App\Domain\Catalogs\Models\Carrier;
 use App\Domain\Catalogs\Models\Driver;
 use App\Domain\Catalogs\Models\HaulRoute;
@@ -62,5 +64,6 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Carrier::class, CarrierPolicy::class);
         Gate::policy(Driver::class, DriverPolicy::class);
         Gate::policy(Truck::class, TruckPolicy::class);
+        Gate::policy(Device::class, DevicePolicy::class);
     }
 }

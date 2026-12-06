@@ -5,12 +5,11 @@ declare(strict_types=1);
 namespace App\Domain\Catalogs\Support;
 
 use App\Domain\Catalogs\Models\Truck;
+use App\Support\Security\AppKey;
 use BaconQrCode\Renderer\Image\SvgImageBackEnd;
 use BaconQrCode\Renderer\ImageRenderer;
 use BaconQrCode\Renderer\RendererStyle\RendererStyle;
 use BaconQrCode\Writer;
-use Illuminate\Support\Str;
-use RuntimeException;
 
 /**
  * QR firmado de un camión (CAT-04).
@@ -81,16 +80,6 @@ final class TruckQrCode
 
     private function key(): string
     {
-        $appKey = (string) config('app.key');
-
-        if ($appKey === '') {
-            throw new RuntimeException('APP_KEY no está configurada.');
-        }
-
-        if (Str::startsWith($appKey, 'base64:')) {
-            $appKey = (string) base64_decode(Str::after($appKey, 'base64:'), true);
-        }
-
-        return hash_hkdf('sha256', $appKey, 32, 'volkeo-truck-qr');
+        return AppKey::derive('volkeo-truck-qr');
     }
 }

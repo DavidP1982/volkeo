@@ -24,6 +24,9 @@ final class AuditLogger
     /** Altas y cambios en catálogos (sitios, camiones, transportistas...). */
     public const string CATALOGS = 'catalogs';
 
+    /** Alta, vinculación y revocación de dispositivos de captura. */
+    public const string DEVICES = 'devices';
+
     public function __construct(
         private readonly TenantContext $context,
         private readonly Request $request,
