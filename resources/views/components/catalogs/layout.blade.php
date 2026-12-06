@@ -8,6 +8,7 @@
         $tabs = [
             ['catalogs.sites.index', 'Sitios', \App\Domain\Catalogs\Models\Site::class],
             ['catalogs.routes.index', 'Rutas', \App\Domain\Catalogs\Models\HaulRoute::class],
+            ['catalogs.trucks.index', 'Camiones', \App\Domain\Catalogs\Models\Truck::class],
             ['catalogs.materials.index', 'Materiales', \App\Domain\Catalogs\Models\Material::class],
             ['catalogs.carriers.index', 'Transportistas', \App\Domain\Catalogs\Models\Carrier::class],
             ['catalogs.drivers.index', 'Choferes', \App\Domain\Catalogs\Models\Driver::class],

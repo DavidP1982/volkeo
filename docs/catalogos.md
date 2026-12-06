@@ -1,4 +1,4 @@
-# Catálogos (CAT-01, CAT-05, CAT-06, CAT-07)
+# Catálogos (CAT-01, CAT-03 a CAT-07)
 
 Datos base de cada cliente que se eligen al registrar un acarreo. Viven en `app/Domain/Catalogs`.
 
@@ -6,6 +6,7 @@ Datos base de cada cliente que se eligen al registrar un acarreo. Viven en `app/
 | --- | --- | --- | --- | --- |
 | Sitios (obra, banco, tiro, mina, quebradora) y sus frentes | `Site`, `Face` | `sites`, `faces` | `sites.view` | `sites.manage` |
 | Rutas origen → destino | `HaulRoute` | `routes` | `sites.view` | `sites.manage` |
+| Camiones (con foto y QR firmado) | `Truck` | `trucks` | `trucks.view` | `trucks.manage` |
 | Materiales (m³ o t, densidad opcional) | `Material` | `materials` | `materials.view` | `materials.manage` |
 | Transportistas | `Carrier` | `carriers` | `carriers.view` | `carriers.manage` |
 | Choferes | `Driver` | `drivers` | `carriers.view` | `carriers.manage` |
@@ -19,8 +20,15 @@ Datos base de cada cliente que se eligen al registrar un acarreo. Viven en `app/
 - La CLABE del transportista se guarda cifrada (`encrypted`), solo la captura quien tiene `settlements.view` y en pantalla solo se muestran los últimos 4 dígitos. Si al editar llega vacía, se conserva la guardada.
 - La ruta se llama `HaulRoute` en el código para no confundirse con las rutas HTTP; la tabla es `routes` y de ella colgarán las tarifas (COR-01).
 
+## Camiones y QR (CAT-03, CAT-04)
+
+- Placa, número económico y tag se guardan en mayúsculas sin espacios ni guiones, y son únicos por cliente.
+- Capacidad en m³ más un ajuste opcional (positivo o negativo); `effectiveCapacity()` da la suma.
+- Foto: disco privado `local`, carpeta `trucks/<cliente>/`, nombre UUID, validada por contenido (JPG, PNG o WebP, 5 MB) y servida con URL temporal de 5 minutos. Al reemplazarla se borra la anterior. En el servidor de pruebas (Cloud Run) las fotos se pierden al publicar; se pasarán a Cloud Storage.
+- QR: el contenido es `VK1.<cliente>.<camión>.<versión>.<firma>`, con firma HMAC-SHA256 (128 bits) y llave derivada de `APP_KEY` (`TruckQrCode`). "Generar QR nuevo" sube `qr_version` e invalida los impresos. **Si cambia `APP_KEY`, todos los QR impresos dejan de valer.**
+- La hoja imprimible está en `/catalogos/camiones/{id}/qr`.
+
 ## Pendiente
 
 - CAT-02: geocerca dibujada en mapa (la columna `sites.geofence` ya existe).
-- CAT-03 y CAT-04: camiones con foto y QR firmado.
 - CAT-08: importación desde Excel.

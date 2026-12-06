@@ -1,6 +1,6 @@
 {{-- Tarjeta de formulario de catálogo con botones Guardar / Cancelar. --}}
-@props(['action', 'method' => 'POST', 'cancel', 'readonly' => false])
-<form method="POST" action="{{ $action }}" class="max-w-2xl rounded-2xl bg-white p-6 shadow-sm ring-1 ring-line sm:p-8">
+@props(['action', 'method' => 'POST', 'cancel', 'readonly' => false, 'files' => false])
+<form method="POST" action="{{ $action }}" @if ($files) enctype="multipart/form-data" @endif class="max-w-2xl rounded-2xl bg-white p-6 shadow-sm ring-1 ring-line sm:p-8">
     @csrf
     @if (strtoupper($method) !== 'POST')
         @method($method)

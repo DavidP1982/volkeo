@@ -18,6 +18,7 @@
                 @php
                     $catalogHome = collect([
                         'catalogs.sites.index' => \App\Domain\Catalogs\Models\Site::class,
+                        'catalogs.trucks.index' => \App\Domain\Catalogs\Models\Truck::class,
                         'catalogs.materials.index' => \App\Domain\Catalogs\Models\Material::class,
                         'catalogs.carriers.index' => \App\Domain\Catalogs\Models\Carrier::class,
                     ])->filter(fn ($model) => auth()->user()->can('viewAny', $model))->keys()->first();

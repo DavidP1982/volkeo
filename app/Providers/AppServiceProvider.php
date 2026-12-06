@@ -10,11 +10,13 @@ use App\Domain\Catalogs\Models\Driver;
 use App\Domain\Catalogs\Models\HaulRoute;
 use App\Domain\Catalogs\Models\Material;
 use App\Domain\Catalogs\Models\Site;
+use App\Domain\Catalogs\Models\Truck;
 use App\Domain\Catalogs\Policies\CarrierPolicy;
 use App\Domain\Catalogs\Policies\DriverPolicy;
 use App\Domain\Catalogs\Policies\HaulRoutePolicy;
 use App\Domain\Catalogs\Policies\MaterialPolicy;
 use App\Domain\Catalogs\Policies\SitePolicy;
+use App\Domain\Catalogs\Policies\TruckPolicy;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
@@ -59,5 +61,6 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Material::class, MaterialPolicy::class);
         Gate::policy(Carrier::class, CarrierPolicy::class);
         Gate::policy(Driver::class, DriverPolicy::class);
+        Gate::policy(Truck::class, TruckPolicy::class);
     }
 }
