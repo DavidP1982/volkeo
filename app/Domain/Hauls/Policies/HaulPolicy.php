@@ -44,6 +44,14 @@ final class HaulPolicy
     }
 
     /**
+     * Puede descargar el listado en Excel o PDF (ACA-04).
+     */
+    public function export(User $user): bool
+    {
+        return $this->viewAny($user) && $user->can(Permission::ExportsRun->value);
+    }
+
+    /**
      * Puede revisar acarreos en general (para mostrar acciones en el listado).
      */
     public function reviewAny(User $user): bool

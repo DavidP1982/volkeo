@@ -10,29 +10,32 @@ use App\Domain\Catalogs\Models\Material;
 use App\Domain\Catalogs\Models\Site;
 use App\Domain\Catalogs\Models\Truck;
 use App\Domain\Hauls\Actions\CorrectHaul;
+use App\Domain\Hauls\Actions\ExportHauls;
 use App\Domain\Hauls\Actions\RejectHaul;
 use App\Domain\Hauls\Actions\ValidateHaul;
 use App\Domain\Hauls\Enums\HaulDirection;
 use App\Domain\Hauls\Enums\HaulFlag;
 use App\Domain\Hauls\Enums\HaulStatus;
 use App\Domain\Hauls\Exceptions\HaulLockedException;
+use App\Domain\Hauls\Exceptions\TooManyRowsException;
 use App\Domain\Hauls\Models\Haul;
-use App\Domain\Hauls\Support\HaulVisibility;
+use App\Domain\Hauls\Support\HaulQuery;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Hauls\BulkValidateRequest;
 use App\Http\Requests\Hauls\CorrectHaulRequest;
 use App\Http\Requests\Hauls\HaulFilterRequest;
 use App\Http\Requests\Hauls\ReviewHaulRequest;
 use App\Support\Tenancy\TenantContext;
-use Carbon\CarbonImmutable;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 /**
  * Pantallas de acarreos: listado con filtros (ACA-01), detalle con foto,
- * mapa e historial (ACA-02) y validar, rechazar o corregir (ACA-03).
+ * mapa e historial (ACA-02), validar, rechazar o corregir (ACA-03) y
+ * exportar a Excel y PDF (ACA-04).
  */
 final class HaulController extends Controller
 {
@@ -40,7 +43,7 @@ final class HaulController extends Controller
     {
         $timezone = $this->timezone();
         $filters = $request->filters($timezone);
-        $query = $this->filtered($request, $filters, $timezone);
+        $query = HaulQuery::filtered($this->actor($request), $filters, $timezone);
 
         $totals = [
             'trips' => (clone $query)->count(),
@@ -133,28 +136,29 @@ final class HaulController extends Controller
     }
 
     /**
-     * @param  array<string, mixed>  $filters
-     * @return Builder<Haul>
+     * Descarga el listado filtrado en Excel (ACA-04).
      */
-    private function filtered(HaulFilterRequest $request, array $filters, string $timezone): Builder
+    public function exportExcel(HaulFilterRequest $request, ExportHauls $export): BinaryFileResponse
     {
-        $from = CarbonImmutable::createFromFormat('Y-m-d', (string) $filters['from'], $timezone)?->startOfDay()->utc();
-        $to = CarbonImmutable::createFromFormat('Y-m-d', (string) $filters['to'], $timezone)?->endOfDay()->utc();
+        Gate::authorize('export', Haul::class);
+        $timezone = $this->timezone();
 
-        $query = HaulVisibility::apply(Haul::query(), $this->actor($request))
-            ->whereBetween('occurred_at', [$from, $to]);
+        return $export->excel($this->actor($request), $request->filters($timezone), $timezone);
+    }
 
-        foreach (['site_id', 'truck_id', 'carrier_id', 'material_id', 'status'] as $field) {
-            if (isset($filters[$field])) {
-                $query->where($field, $filters[$field]);
-            }
+    /**
+     * Descarga el listado filtrado en PDF (ACA-04).
+     */
+    public function exportPdf(HaulFilterRequest $request, ExportHauls $export): Response|RedirectResponse
+    {
+        Gate::authorize('export', Haul::class);
+        $timezone = $this->timezone();
+
+        try {
+            return $export->pdf($this->actor($request), $request->filters($timezone), $timezone);
+        } catch (TooManyRowsException $exception) {
+            return redirect()->route('hauls.index', $request->query())->withErrors(['export' => $exception->getMessage()]);
         }
-
-        if (isset($filters['flag'])) {
-            $query->whereJsonContains('flags', $filters['flag']);
-        }
-
-        return $query;
     }
 
     private function timezone(): string

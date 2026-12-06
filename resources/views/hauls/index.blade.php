@@ -9,6 +9,9 @@
     </div>
 
     <x-flash />
+    @error('export')
+        <p class="mb-4 rounded-lg bg-danger/10 px-4 py-3 font-semibold text-danger">{{ $message }}</p>
+    @enderror
 
     <form method="GET" action="{{ route('hauls.index') }}" class="mb-6 grid grid-cols-2 gap-x-4 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-line sm:grid-cols-4 lg:grid-cols-8">
         <x-field name="from" label="Desde" type="date" :value="$filters['from']" />
@@ -22,6 +25,12 @@
         <div class="col-span-full flex items-center gap-4">
             <button type="submit" class="rounded-lg bg-ink px-5 py-2.5 font-semibold text-white">Filtrar</button>
             <a href="{{ route('hauls.index') }}" class="font-semibold text-ink-soft hover:text-ink">Limpiar</a>
+            @can('export', App\Domain\Hauls\Models\Haul::class)
+                <span class="ml-auto flex gap-2">
+                    <a href="{{ route('hauls.export.excel', request()->query()) }}" class="rounded-lg border border-ink px-4 py-2.5 font-semibold hover:bg-ink hover:text-white">Excel</a>
+                    <a href="{{ route('hauls.export.pdf', request()->query()) }}" class="rounded-lg border border-ink px-4 py-2.5 font-semibold hover:bg-ink hover:text-white">PDF</a>
+                </span>
+            @endcan
         </div>
     </form>
 

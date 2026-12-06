@@ -27,6 +27,9 @@ final class AuditLogger
     /** Alta, vinculación y revocación de dispositivos de captura. */
     public const string DEVICES = 'devices';
 
+    /** Descargas de información (Excel, PDF). */
+    public const string EXPORTS = 'exports';
+
     public function __construct(
         private readonly TenantContext $context,
         private readonly Request $request,
