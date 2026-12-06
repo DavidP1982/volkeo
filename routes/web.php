@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\Web\AuditLogController;
 use App\Http\Controllers\Web\InvitationController;
 use App\Http\Controllers\Web\PanelController;
 use App\Http\Controllers\Web\SecurityController;
@@ -25,5 +26,6 @@ Route::middleware('auth')->group(function (): void {
     // Panel: exige 2FA a quien lo requiere (ACC-02).
     Route::middleware(EnsureTwoFactorIsEnabled::class)->group(function (): void {
         Route::get('/panel', PanelController::class)->name('panel');
+        Route::get('/panel/bitacora', [AuditLogController::class, 'index'])->name('audit.index');
     });
 });

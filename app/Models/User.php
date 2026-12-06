@@ -7,6 +7,7 @@ namespace App\Models;
 use App\Domain\Identity\Authorization\DefaultRole;
 use App\Domain\Identity\Authorization\PlatformRole;
 use App\Domain\Tenants\Models\Tenant;
+use App\Support\Audit\AuditLogger;
 use App\Support\Tenancy\TenantContext;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -106,6 +107,14 @@ class User extends Authenticatable
             $this->assignRole($role->value);
             $this->unsetRelation('roles');
         });
+
+        app(AuditLogger::class)->record(
+            'role_assigned',
+            "Se asignó el rol {$role->label()}",
+            causer: auth()->user() instanceof self ? auth()->user() : null,
+            subject: $this,
+            tenantId: $this->tenant_id,
+        );
     }
 
     /**

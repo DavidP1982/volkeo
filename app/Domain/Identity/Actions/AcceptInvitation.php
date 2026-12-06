@@ -6,6 +6,7 @@ namespace App\Domain\Identity\Actions;
 
 use App\Domain\Identity\Models\UserInvitation;
 use App\Models\User;
+use App\Support\Audit\AuditLogger;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use LogicException;
@@ -18,6 +19,8 @@ use LogicException;
  */
 final class AcceptInvitation
 {
+    public function __construct(private readonly AuditLogger $audit) {}
+
     /**
      * @param  UserInvitation  $invitation  Invitación vigente (no vencida ni usada).
      * @param  string  $password  Contraseña ya validada con las reglas de SEG-01.
@@ -44,6 +47,8 @@ final class AcceptInvitation
 
             $invitation->accepted_at = now()->toImmutable();
             $invitation->save();
+
+            $this->audit->record('invitation_accepted', 'Aceptó su invitación y creó su usuario', $user, $invitation);
 
             return $user;
         });
