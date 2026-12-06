@@ -75,7 +75,7 @@ Módulos: Platform (MASTER), Tenants, Identity, Catalogs, Capture, Hauls, Settle
 
 ## Diseño
 
-Interfaz apegada a la identidad de Volkeo. Los colores, tipografía y logo se definen como tokens en `tailwind.config` y `resources/css/app.css`; no uses colores sueltos en las vistas. La app del checador prioriza botones grandes, alto contraste y uso con una mano.
+Interfaz apegada a la identidad de Volkeo. Los colores y la tipografía se definen como tokens en el bloque `@theme` de `resources/css/app.css` (Tailwind 4) y el logo en `<x-logo>`; no uses colores sueltos en las vistas. Ver `docs/diseno.md`. La app del checador prioriza botones grandes, alto contraste y uso con una mano.
 
 <!-- Pendiente: agregar paleta y tipografía de Volkeo cuando se entregue el manual de identidad. -->
 

@@ -1,5 +1,5 @@
 <x-layouts.guest title="Iniciar sesión">
-    <h1 class="mb-6 text-xl font-semibold">Iniciar sesión</h1>
+    <h1 class="mb-6 text-xl font-extrabold">Iniciar sesión</h1>
 
     @if (session('status'))
         <p class="mb-4 rounded-lg bg-ok/10 p-3 text-sm text-ok">{{ session('status') }}</p>
@@ -18,6 +18,6 @@
     </form>
 
     <p class="mt-6 text-center text-sm">
-        <a href="{{ route('password.request') }}" class="text-brand hover:underline">¿Olvidaste tu contraseña?</a>
+        <a href="{{ route('password.request') }}" class="font-semibold text-brand-ink hover:underline">¿Olvidaste tu contraseña?</a>
     </p>
 </x-layouts.guest>

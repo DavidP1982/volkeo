@@ -1,5 +1,5 @@
 <x-layouts.app title="Bitácora">
-    <h1 class="mb-6 text-2xl font-semibold">Bitácora de auditoría</h1>
+    <h1 class="mb-6 text-2xl font-extrabold">Bitácora de auditoría</h1>
 
     <div class="overflow-x-auto rounded-2xl bg-white shadow-sm ring-1 ring-line">
         <table class="min-w-full text-sm">
