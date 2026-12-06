@@ -51,7 +51,7 @@ function deviceCall(
         is_string($body) => $body,
         default => (string) json_encode($body),
     };
-    $ts = (string) ($timestamp ?? time());
+    $ts = (string) ($timestamp ?? now()->getTimestamp());
     $canonical = implode("\n", [$ts, $method, (string) parse_url($uri, PHP_URL_PATH), hash('sha256', $content)]);
 
     return test()->call($method, $uri, [], [], [], [
