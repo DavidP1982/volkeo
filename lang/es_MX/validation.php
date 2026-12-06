@@ -45,6 +45,8 @@ return [
         'recovery_code' => 'el código de recuperación',
         'name' => 'el nombre',
         'type' => 'el tipo',
+        'site_id' => 'el sitio',
+        'user_id' => 'el checador',
         'address' => 'el domicilio',
         'postal_code' => 'el código postal',
         'city' => 'la ciudad',

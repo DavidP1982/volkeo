@@ -12,6 +12,7 @@
             ['catalogs.materials.index', 'Materiales', \App\Domain\Catalogs\Models\Material::class],
             ['catalogs.carriers.index', 'Transportistas', \App\Domain\Catalogs\Models\Carrier::class],
             ['catalogs.drivers.index', 'Choferes', \App\Domain\Catalogs\Models\Driver::class],
+            ['catalogs.devices.index', 'Dispositivos', \App\Domain\Capture\Models\Device::class],
         ];
     @endphp
     <nav class="mb-6 flex gap-1 overflow-x-auto border-b border-line text-sm font-semibold" aria-label="Catálogos">

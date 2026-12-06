@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\Web\AuditLogController;
+use App\Http\Controllers\Web\Capture\DeviceController;
 use App\Http\Controllers\Web\Catalogs\CarrierController;
 use App\Http\Controllers\Web\Catalogs\DriverController;
 use App\Http\Controllers\Web\Catalogs\FaceController;
@@ -35,7 +36,7 @@ Route::middleware('auth')->group(function (): void {
         Route::get('/panel', PanelController::class)->name('panel');
         Route::get('/panel/bitacora', [AuditLogController::class, 'index'])->name('audit.index');
 
-        // Catálogos (CAT-01, 03, 04, 05, 06, 07). Los registros no se borran: se desactivan.
+        // Catálogos (CAT-01, 03, 04, 05, 06, 07) y dispositivos (CAP-05). Los registros no se borran: se desactivan.
         Route::prefix('catalogos')->name('catalogs.')->group(function (): void {
             Route::resource('sitios', SiteController::class)
                 ->except(['show', 'destroy'])
@@ -70,6 +71,14 @@ Route::middleware('auth')->group(function (): void {
                 ->except(['show', 'destroy'])
                 ->parameters(['rutas' => 'haulRoute'])
                 ->names('routes');
+
+            // Dispositivos de captura (CAP-05): no se borran, se revocan.
+            Route::resource('dispositivos', DeviceController::class)
+                ->except(['show', 'destroy'])
+                ->parameters(['dispositivos' => 'device'])
+                ->names('devices');
+            Route::post('dispositivos/{device}/codigo', [DeviceController::class, 'pairingCode'])->name('devices.pairing-code');
+            Route::post('dispositivos/{device}/revocar', [DeviceController::class, 'revoke'])->name('devices.revoke');
         });
     });
 });

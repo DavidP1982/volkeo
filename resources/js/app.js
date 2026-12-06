@@ -6,3 +6,13 @@ if (geofenceMaps.length > 0) {
         geofenceMaps.forEach((element) => mountGeofenceMap(element));
     });
 }
+
+// Formularios con data-confirm piden confirmación antes de enviarse
+// (por ejemplo, revocar un dispositivo). Sin manejadores en línea en el HTML.
+document.addEventListener('submit', (event) => {
+    const form = event.target;
+
+    if (form instanceof HTMLFormElement && form.dataset.confirm && !window.confirm(form.dataset.confirm)) {
+        event.preventDefault();
+    }
+});
