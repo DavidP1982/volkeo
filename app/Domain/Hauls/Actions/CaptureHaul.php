@@ -174,7 +174,7 @@ final readonly class CaptureHaul
 
         $flags[] = HaulFlag::ManualTruck->value;
 
-        return Truck::query()->find($data['truck_id']);
+        return Truck::query()->find((int) $data['truck_id']);
     }
 
     /**
