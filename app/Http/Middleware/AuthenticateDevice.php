@@ -37,8 +37,9 @@ final class AuthenticateDevice
 
     /**
      * @param  Closure(Request): Response  $next
+     * @param  string  $scheme  Texto que se firma: DeviceSignature::SCHEME_DEFAULT o SCHEME_ARCH.
      */
-    public function handle(Request $request, Closure $next): Response
+    public function handle(Request $request, Closure $next, string $scheme = DeviceSignature::SCHEME_DEFAULT): Response
     {
         $deviceId = (string) $request->header('X-Device-Id', '');
         $timestamp = (string) $request->header('X-Timestamp', '');
@@ -67,7 +68,7 @@ final class AuthenticateDevice
             return $this->deny('La hora del dispositivo difiere más de 5 minutos de la del servidor.');
         }
 
-        $canonical = DeviceSignature::canonical($request, $timestamp);
+        $canonical = DeviceSignature::canonical($request, $timestamp, $scheme);
 
         if (! DeviceSignature::matches((string) $device->secret, $canonical, $signature)) {
             return $this->deny('Firma inválida.');
