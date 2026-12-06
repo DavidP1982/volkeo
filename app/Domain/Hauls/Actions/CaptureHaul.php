@@ -12,15 +12,12 @@ use App\Domain\Hauls\Enums\HaulFlag;
 use App\Domain\Hauls\Enums\HaulSource;
 use App\Domain\Hauls\Enums\HaulStatus;
 use App\Domain\Hauls\Models\Haul;
-use App\Domain\Hauls\Models\HaulEvent;
 use App\Domain\Hauls\Support\CaptureOutcome;
+use App\Domain\Hauls\Support\HaulRecorder;
 use App\Domain\Hauls\Support\Volume;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\UniqueConstraintViolationException;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
-use RuntimeException;
 
 /**
  * Registra un acarreo capturado con la app del checador (CAP-01, 02, 03).
@@ -43,7 +40,10 @@ final readonly class CaptureHaul
     /** Días hacia atrás que se aceptan (un celular puede pasar días sin señal). */
     public const int MAX_AGE_DAYS = 30;
 
-    public function __construct(private TruckQrCode $qr) {}
+    public function __construct(
+        private TruckQrCode $qr,
+        private HaulRecorder $recorder,
+    ) {}
 
     /**
      * @param  Device  $device  Dispositivo que firmó la petición.
@@ -82,35 +82,7 @@ final readonly class CaptureHaul
 
         $haul = $this->build($device, (string) $clientUuid, $data, $truck, $flags);
 
-        try {
-            DB::transaction(function () use ($haul, $device): void {
-                $haul->save();
-
-                $event = new HaulEvent;
-                $event->forceFill([
-                    'haul_id' => $haul->id,
-                    'action' => HaulEvent::CREATED,
-                    'after' => $haul->only([
-                        'occurred_at', 'site_id', 'route_id', 'truck_id', 'carrier_id', 'driver_id',
-                        'material_id', 'direction', 'capacity', 'fill_percentage', 'volume',
-                        'latitude', 'longitude', 'inside_geofence', 'flags',
-                    ]),
-                    'user_id' => $device->user_id,
-                    'device_id' => $device->id,
-                ])->save();
-            });
-        } catch (UniqueConstraintViolationException) {
-            // Dos envíos simultáneos del mismo acarreo: gana el primero.
-            $existing = $this->find((string) $clientUuid);
-
-            if ($existing !== null) {
-                return CaptureOutcome::duplicate($existing);
-            }
-
-            throw new RuntimeException('No se pudo registrar el acarreo '.$clientUuid);
-        }
-
-        return CaptureOutcome::created($haul);
+        return $this->recorder->record($haul, $device);
     }
 
     private function find(string $clientUuid): ?Haul

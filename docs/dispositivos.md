@@ -31,6 +31,7 @@ Base: `https://<dominio>/api/device/v1`. Respuestas en JSON.
 | `POST /pair` | No | Canjea `{"code": "K7QF-3MZP", "app_version": "1.0.0"}` por `device_id` y `key`. 201 o 422. Máximo 10 intentos por minuto. |
 | `GET /config` | Sí | Sitio con geocerca, materiales y camiones activos, hora del servidor. |
 | `POST /heartbeat` | Sí | `{"app_version": "1.0.0", "pending": 3}`. Avisa que está en línea. |
+| `POST /arco` | Sí (variante del arco) | Registro del arco o poste. Ver abajo. |
 | `POST /hauls` | Sí | Registra hasta 50 acarreos (solo celulares). Ver abajo. |
 | `POST /hauls/{client_uuid}/photo` | Sí | Sube la foto: el cuerpo es la imagen tal cual (`image/jpeg`, `image/png` o `image/webp`, máximo 5 MB, hasta 3 por acarreo). 201 nueva, 200 ya estaba. |
 
@@ -85,3 +86,27 @@ requests.post(f"{base}/api/device/v1/heartbeat", data=body, headers={
 ```
 
 Respuestas de error: 401 (firma inválida, reloj desfasado, petición repetida, dispositivo revocado) y 403 (cuenta del cliente suspendida). Cada firma vale una sola vez: para reintentar, firma de nuevo con la hora actual.
+
+### Arco o poste (CAP-04)
+
+Mismo formato que LogiObra, con firma:
+
+- `POST /api/device/v1/arco`, multipart: campo `d` y archivo `foto` (JPG, opcional, máximo 5 MB).
+- `d` = `id_checador,tag,fecha_hora,sentido,porcentaje_volumen`, por ejemplo `0190a0b0-…,AB3102F,2026-12-12 05:03:41,ENTRADA,100`.
+  - `id_checador` es el `device_id` que el arco recibió al vincularse.
+  - `fecha_hora` va en la zona horaria del cliente (la de su cuenta).
+  - `sentido`: `ENTRADA` o `SALIDA`.
+- Firma: `X-Signature = hex(HMAC-SHA256(llave, X-Timestamp \n d \n sha256 hex de la foto))`. Sin foto, el sha256 de la cadena vacía.
+- Respuestas: **201** registrado, **200** ya registrado (mismo arco, tag, fecha y sentido), **401** firma inválida, **422** datos inválidos.
+- Un tag que no está en el catálogo se registra sin camión, con la marca "Tag desconocido".
+- El volumen es la capacidad efectiva del camión × `porcentaje_volumen`; el material es el predeterminado del camión.
+
+```python
+d = f"{device_id},{tag},{fecha_hora},{sentido},100"
+foto = open("captura.jpg", "rb").read()
+ts = str(int(time.time()))
+text = "\n".join([ts, d, hashlib.sha256(foto).hexdigest()])
+sig = hmac.new(key.encode(), text.encode(), hashlib.sha256).hexdigest()
+requests.post(f"{base}/api/device/v1/arco", data={"d": d}, files={"foto": ("captura.jpg", foto, "image/jpeg")},
+              headers={"Accept": "application/json", "X-Device-Id": device_id, "X-Timestamp": ts, "X-Signature": sig})
+```
