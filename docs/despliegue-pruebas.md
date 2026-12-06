@@ -67,6 +67,10 @@ En GitHub: **Actions > Servidor de pruebas > Run workflow**, marca **Borrar la b
 
 A partir de ahí, cada fusión a `main` la actualiza sola.
 
+### 6. Abrir la liga al público (si marca "Forbidden")
+
+Las organizaciones de Google Workspace bloquean por omisión que un servicio sea público. Para el servidor de pruebas: Consola > **Cloud Run** > `volkeo-staging` > pestaña **Seguridad** > en Autenticación elige **Permitir acceso público** > **Guardar**. Se hace una sola vez; las publicaciones siguientes conservan el ajuste. El inicio de sesión de Volkeo sigue protegiendo los datos.
+
 ## Operación
 
 | Quiero... | Cómo |
