@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Identity\Actions;
 
+use App\Domain\Identity\Authorization\DefaultRole;
 use App\Domain\Identity\Models\UserInvitation;
 use App\Domain\Identity\Notifications\UserInvitationNotification;
 use App\Domain\Tenants\Models\Tenant;
@@ -25,11 +26,12 @@ final class InviteUser
      * @param  Tenant  $tenant  Cliente al que pertenecerá el usuario.
      * @param  string  $email  Correo de la persona invitada.
      * @param  string  $name  Nombre de la persona invitada.
+     * @param  DefaultRole  $role  Rol que recibirá al aceptar.
      * @param  User|null  $invitedBy  Quién invita; null si lo hace el sistema.
      *
      * @throws ValidationException Si el correo ya tiene usuario en Volkeo.
      */
-    public function handle(Tenant $tenant, string $email, string $name, ?User $invitedBy = null): UserInvitation
+    public function handle(Tenant $tenant, string $email, string $name, DefaultRole $role, ?User $invitedBy = null): UserInvitation
     {
         $email = Str::lower(trim($email));
 
@@ -50,6 +52,7 @@ final class InviteUser
         $invitation = new UserInvitation([
             'email' => $email,
             'name' => $name,
+            'role' => $role,
             'expires_at' => now()->addHours(UserInvitation::VALID_HOURS),
         ]);
         $invitation->tenant_id = $tenant->id;

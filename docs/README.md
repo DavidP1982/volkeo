@@ -5,7 +5,8 @@ Esta carpeta es el manual técnico del proyecto: lo que alguien necesita para en
 | Documento | Contenido | Estado |
 | --- | --- | --- |
 | [Fase 0: requerimientos y diseño](https://claude.ai/artifact/1B4WxtGbfEShKwPFwfDtPm) | Requerimientos con código y prioridad, matriz de roles y permisos, modelo de datos, contratos de API, modelo de cobro, migración de LogiObra | En revisión. Se copia a esta carpeta al cerrar la fase 0 |
-| [arquitectura.md](arquitectura.md) | Módulos, capas y flujo de una petición | Inicial |
+| [arquitectura.md](arquitectura.md) | Módulos, capas, flujo de una petición y aislamiento por cliente | Inicial |
+| [accesos.md](accesos.md) | Niveles de acceso, roles, permisos, 2FA, invitaciones y contraseñas | Fase 1 |
 | [desarrollo.md](desarrollo.md) | Cómo instalar el proyecto en tu computadora y el flujo de trabajo con GitHub | Inicial |
 | [despliegue-pruebas.md](despliegue-pruebas.md) | Servidor de pruebas en Google Cloud: cómo se arma, cuánto cuesta y cómo se opera | Inicial |
 | [adr/](adr/) | Registro de decisiones técnicas (por qué se eligió cada cosa) | 6 decisiones |

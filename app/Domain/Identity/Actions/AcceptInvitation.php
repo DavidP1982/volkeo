@@ -14,6 +14,7 @@ use LogicException;
  * Convierte una invitación vigente en un usuario del cliente (ACC-05).
  *
  * El correo queda verificado porque la persona llegó por el enlace enviado a él.
+ * El usuario recibe el rol indicado en la invitación.
  */
 final class AcceptInvitation
 {
@@ -38,6 +39,8 @@ final class AcceptInvitation
             $user->tenant_id = $invitation->tenant_id;
             $user->email_verified_at = now();
             $user->save();
+
+            $user->assignTenantRole($invitation->role);
 
             $invitation->accepted_at = now()->toImmutable();
             $invitation->save();

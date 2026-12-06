@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Tenants\Models;
 
+use App\Domain\Identity\Actions\CreateDefaultRoles;
 use App\Domain\Tenants\Enums\TenantStatus;
 use App\Models\User;
 use Carbon\CarbonImmutable;
@@ -47,6 +48,16 @@ class Tenant extends Model
         'status',
         'trial_ends_at',
     ];
+
+    /**
+     * Al crear un cliente se crean sus roles precargados (ROL-01).
+     */
+    protected static function booted(): void
+    {
+        static::created(function (Tenant $tenant): void {
+            app(CreateDefaultRoles::class)->handle($tenant);
+        });
+    }
 
     /**
      * Usuarios que pertenecen a este cliente.

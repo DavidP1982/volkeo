@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Domain\Identity\Actions\InviteUser;
+use App\Domain\Identity\Authorization\DefaultRole;
 use App\Domain\Identity\Models\UserInvitation;
 use App\Domain\Identity\Notifications\UserInvitationNotification;
 use App\Domain\Tenants\Models\Tenant;
@@ -25,7 +26,7 @@ beforeEach(function (): void {
  */
 function inviteAndGetToken(Tenant $tenant, string $email = 'nuevo@acme.mx'): string
 {
-    app(InviteUser::class)->handle($tenant, $email, 'Persona Nueva');
+    app(InviteUser::class)->handle($tenant, $email, 'Persona Nueva', DefaultRole::Resident);
 
     $token = null;
     Notification::assertSentTo(
@@ -67,7 +68,8 @@ it('crea el usuario en el cliente correcto, inicia sesión y lo lleva al panel',
 
     $user = User::query()->where('email', 'nuevo@acme.mx')->sole();
     expect($user->tenant_id)->toBe($this->tenant->id)
-        ->and($user->email_verified_at)->not->toBeNull();
+        ->and($user->email_verified_at)->not->toBeNull()
+        ->and($user->hasTenantRole(DefaultRole::Resident))->toBeTrue();
     $this->assertAuthenticatedAs($user);
 });
 
@@ -97,7 +99,7 @@ it('rechaza un token inventado', function (): void {
 it('no invita un correo que ya tiene usuario', function (): void {
     User::factory()->create(['email' => 'existe@acme.mx']);
 
-    app(InviteUser::class)->handle($this->tenant, 'existe@acme.mx', 'Duplicado');
+    app(InviteUser::class)->handle($this->tenant, 'existe@acme.mx', 'Duplicado', DefaultRole::Resident);
 })->throws(ValidationException::class);
 
 it('exige una contraseña de al menos 12 caracteres al aceptar', function (): void {

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Identity\Models;
 
+use App\Domain\Identity\Authorization\DefaultRole;
 use App\Domain\Tenants\Models\Tenant;
 use App\Models\User;
 use Carbon\CarbonImmutable;
@@ -21,6 +22,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $tenant_id
  * @property string $email
  * @property string $name
+ * @property DefaultRole $role Rol que recibirá al aceptar.
  * @property string $token_hash
  * @property int|null $invited_by
  * @property CarbonImmutable $expires_at
@@ -33,7 +35,7 @@ class UserInvitation extends Model
     public const int VALID_HOURS = 72;
 
     /** @var list<string> */
-    protected $fillable = ['email', 'name', 'expires_at'];
+    protected $fillable = ['email', 'name', 'role', 'expires_at'];
 
     /**
      * Calcula el hash con el que se guarda un token.
@@ -85,6 +87,7 @@ class UserInvitation extends Model
     protected function casts(): array
     {
         return [
+            'role' => DefaultRole::class,
             'expires_at' => 'immutable_datetime',
             'accepted_at' => 'immutable_datetime',
         ];
