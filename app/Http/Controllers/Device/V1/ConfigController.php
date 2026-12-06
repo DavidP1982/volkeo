@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Device\V1;
 
 use App\Domain\Capture\Support\DeviceSignature;
+use App\Domain\Catalogs\Models\HaulRoute;
 use App\Domain\Catalogs\Models\Material;
 use App\Domain\Catalogs\Models\Truck;
 use App\Support\Tenancy\TenantContext;
@@ -13,7 +14,7 @@ use Illuminate\Http\Request;
 
 /**
  * GET /api/device/v1/config: lo que el dispositivo necesita para trabajar
- * sin señal (CAP-02): su sitio con geocerca, materiales y camiones activos.
+ * sin señal (CAP-02): su sitio con geocerca, materiales, camiones y rutas activos.
  */
 final class ConfigController extends DeviceApiController
 {
@@ -43,6 +44,13 @@ final class ConfigController extends DeviceApiController
                 'driver_id' => $truck->driver_id,
             ])->values();
 
+        $routes = HaulRoute::query()->active()
+            ->where(fn ($query) => $query->where('origin_site_id', $site->id)->orWhere('destination_site_id', $site->id))
+            ->with('origin', 'destination')
+            ->get()
+            ->map(fn (HaulRoute $route): array => ['id' => $route->id, 'label' => $route->label()])
+            ->values();
+
         return new JsonResponse([
             'device' => [
                 'id' => $device->uuid,
@@ -59,6 +67,7 @@ final class ConfigController extends DeviceApiController
             ],
             'materials' => $materials,
             'trucks' => $trucks,
+            'routes' => $routes,
             'rules' => [
                 'max_clock_skew' => DeviceSignature::MAX_CLOCK_SKEW,
                 'fill_percentages' => [25, 50, 75, 100],

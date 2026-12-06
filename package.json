@@ -19,6 +19,7 @@
     },
     "dependencies": {
         "@geoman-io/leaflet-geoman-free": "^2.20.8",
+        "jsqr": "^1.4.0",
         "leaflet": "^1.9.4"
     }
 }

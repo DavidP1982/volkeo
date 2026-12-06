@@ -11,6 +11,7 @@ use App\Http\Controllers\Web\Catalogs\HaulRouteController;
 use App\Http\Controllers\Web\Catalogs\MaterialController;
 use App\Http\Controllers\Web\Catalogs\SiteController;
 use App\Http\Controllers\Web\Catalogs\TruckController;
+use App\Http\Controllers\Web\CheckerAppController;
 use App\Http\Controllers\Web\InvitationController;
 use App\Http\Controllers\Web\PanelController;
 use App\Http\Controllers\Web\SecurityController;
@@ -18,6 +19,10 @@ use App\Http\Middleware\EnsureTwoFactorIsEnabled;
 use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/panel');
+
+// App del checador (CAP-01, CAP-02): pública; se autentica como dispositivo vinculado.
+Route::get('/checador', [CheckerAppController::class, 'show'])->name('checker');
+Route::get('/checador/sw.js', [CheckerAppController::class, 'serviceWorker'])->name('checker.sw');
 
 // Invitaciones (ACC-05): las personas invitadas aún no tienen sesión.
 Route::middleware('guest')->group(function (): void {
