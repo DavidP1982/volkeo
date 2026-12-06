@@ -68,7 +68,7 @@ final readonly class CaptureArchHaul
             return CaptureOutcome::invalid(null, $errors);
         }
 
-        $timezone = $this->context->get()?->timezone ?? 'America/Mexico_City';
+        $timezone = $this->context->get()->timezone ?? 'America/Mexico_City';
         $occurredAt = CarbonImmutable::createFromFormat('Y-m-d H:i:s', $input['occurred_at'], $timezone)?->utc();
 
         if ($occurredAt === null || $occurredAt->isAfter(now()->addMinutes(5)) || $occurredAt->isBefore(now()->subDays(CaptureHaul::MAX_AGE_DAYS))) {
