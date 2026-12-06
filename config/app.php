@@ -125,4 +125,12 @@ return [
         'store' => env('APP_MAINTENANCE_STORE', 'database'),
     ],
 
+    /*
+    | Contraseña opcional de los usuarios de demostración (DemoSeeder). Sin ella,
+    | cada usuario demo recibe una contraseña aleatoria que se imprime al sembrar.
+    | Nunca se usa en producción.
+    */
+
+    'demo_password' => env('DEMO_PASSWORD'),
+
 ];

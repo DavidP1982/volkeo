@@ -160,7 +160,8 @@ jobs:
           if [ "${{ inputs.reset_data }}" = "true" ]; then
             ARGS="php,artisan,migrate:fresh,--seed,--force"
           else
-            ARGS="php,artisan,migrate,--force"
+            # --seed corre DemoSeeder, que solo crea lo que falta (no borra nada).
+            ARGS="php,artisan,migrate,--force,--seed"
           fi
           gcloud run jobs deploy "${SERVICE}-migrate" \
             --region "$REGION" \
