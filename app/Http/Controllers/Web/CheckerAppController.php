@@ -14,6 +14,10 @@ use Illuminate\View\View;
  * La página es pública y no lleva datos de ningún cliente: todo lo obtiene
  * después de vincularse, por la API de dispositivos firmada. Así puede
  * guardarse para abrir sin señal.
+ *
+ * Ojo: no debe existir una carpeta public/checador. Apache la serviría en
+ * lugar de esta ruta y respondería 403. El manifiesto y los íconos viven
+ * en public/pwa.
  */
 final class CheckerAppController extends Controller
 {
