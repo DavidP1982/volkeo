@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Laravel\Fortify\TwoFactorAuthenticatable;
 
 /**
  * Persona con acceso a Volkeo.
@@ -24,14 +25,16 @@ use Illuminate\Notifications\Notifiable;
  * @property int|null $tenant_id Nulo para usuarios de plataforma (MASTER y soporte).
  * @property string $name
  * @property string $email
+ * @property \Illuminate\Support\Carbon|null $email_verified_at
+ * @property \Illuminate\Support\Carbon|null $two_factor_confirmed_at
  * @property-read Tenant|null $tenant
  */
 #[Fillable(['name', 'email', 'password'])]
-#[Hidden(['password', 'remember_token'])]
+#[Hidden(['password', 'remember_token', 'two_factor_secret', 'two_factor_recovery_codes'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable;
+    use HasFactory, Notifiable, TwoFactorAuthenticatable;
 
     /**
      * Cliente al que pertenece el usuario.
@@ -52,6 +55,17 @@ class User extends Authenticatable
     }
 
     /**
+     * Indica si el usuario debe tener 2FA activo para usar el panel (ACC-02).
+     *
+     * Hoy aplica a usuarios de plataforma. Al agregar roles (ROL-01) se suma
+     * el rol de administrador cliente.
+     */
+    public function requiresTwoFactor(): bool
+    {
+        return $this->isPlatformUser();
+    }
+
+    /**
      * @return array<string, string>
      */
     protected function casts(): array
@@ -59,6 +73,7 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'two_factor_confirmed_at' => 'datetime',
         ];
     }
 }

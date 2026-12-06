@@ -1,0 +1,23 @@
+<x-layouts.guest title="Iniciar sesión">
+    <h1 class="mb-6 text-xl font-semibold">Iniciar sesión</h1>
+
+    @if (session('status'))
+        <p class="mb-4 rounded-lg bg-ok/10 p-3 text-sm text-ok">{{ session('status') }}</p>
+    @endif
+
+    <form method="POST" action="{{ route('login') }}">
+        @csrf
+        <x-field name="email" label="Correo" type="email" :value="old('email')" required autofocus autocomplete="username" />
+        <x-field name="password" label="Contraseña" type="password" required autocomplete="current-password" />
+
+        <label class="mb-6 flex items-center gap-2 text-sm">
+            <input type="checkbox" name="remember" class="rounded border-line"> Mantener la sesión en este equipo
+        </label>
+
+        <x-button>Entrar</x-button>
+    </form>
+
+    <p class="mt-6 text-center text-sm">
+        <a href="{{ route('password.request') }}" class="text-brand hover:underline">¿Olvidaste tu contraseña?</a>
+    </p>
+</x-layouts.guest>

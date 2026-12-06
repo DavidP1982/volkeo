@@ -6,6 +6,7 @@ namespace App\Providers;
 
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Validation\Rules\Password;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -23,6 +24,12 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        // Reglas de contraseña (SEG-01): mínimo 12 caracteres y, fuera de pruebas,
+        // rechazo de contraseñas que aparecen en filtraciones conocidas.
+        Password::defaults(function (): Password {
+            $rule = Password::min(12)->max(255);
+
+            return $this->app->runningUnitTests() ? $rule : $rule->uncompromised();
+        });
     }
 }
