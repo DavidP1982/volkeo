@@ -20,6 +20,30 @@ Base: `https://<dominio>/api/device/v1`. Respuestas en JSON.
 | `POST /pair` | No | Canjea `{"code": "K7QF-3MZP", "app_version": "1.0.0"}` por `device_id` y `key`. 201 o 422. Máximo 10 intentos por minuto. |
 | `GET /config` | Sí | Sitio con geocerca, materiales y camiones activos, hora del servidor. |
 | `POST /heartbeat` | Sí | `{"app_version": "1.0.0", "pending": 3}`. Avisa que está en línea. |
+| `POST /hauls` | Sí | Registra hasta 50 acarreos (solo celulares). Ver abajo. |
+| `POST /hauls/{client_uuid}/photo` | Sí | Sube la foto: el cuerpo es la imagen tal cual (`image/jpeg`, `image/png` o `image/webp`, máximo 5 MB, hasta 3 por acarreo). 201 nueva, 200 ya estaba. |
+
+### Registrar acarreos (CAP-01, 02, 03)
+
+```json
+{"hauls": [{
+  "client_uuid": "0b9c6f1e-6a8e-4c1f-9b7e-2f1d3c4b5a69",
+  "occurred_at": "2026-12-06T08:15:00-06:00",
+  "qr": "VK1.4.17.1.Xb3…",
+  "material_id": 3,
+  "fill_percentage": 75,
+  "route_id": 2,
+  "direction": "exit",
+  "latitude": 20.6597, "longitude": -103.3496, "accuracy": 8,
+  "notes": null
+}]}
+```
+
+- `client_uuid` lo genera el celular al capturar. Reenviar el mismo acarreo devuelve `duplicate` con el mismo `id`: la cola sin señal puede reintentarse sin duplicar.
+- Si el QR no se lee, se manda `truck_id` en lugar de `qr` y el acarreo queda marcado "Camión elegido a mano".
+- Volumen = capacidad efectiva del camión × `fill_percentage` / 100, a dos decimales.
+- Fuera de la geocerca o sin ubicación: se registra con la marca `outside_geofence` o `no_location` para que el residente lo revise.
+- Respuesta 200 con un resultado por acarreo, en el mismo orden: `created`, `duplicate` o `invalid` con `errors`. Un acarreo inválido no detiene a los demás.
 
 ### Cómo firmar
 

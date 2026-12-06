@@ -30,3 +30,35 @@ function inTenant(App\Domain\Tenants\Models\Tenant $tenant, Closure $callback): 
 {
     return app(App\Support\Tenancy\TenantContext::class)->run($tenant, $callback);
 }
+
+/**
+ * Envía una petición a la API de dispositivos firmada como lo haría el
+ * dispositivo (ver docs/dispositivos.md).
+ *
+ * @param  array<string, mixed>|string|null  $body  Arreglo (se manda como JSON) o bytes tal cual.
+ */
+function deviceCall(
+    App\Domain\Capture\Models\Device $device,
+    string $key,
+    string $method,
+    string $uri,
+    array|string|null $body = null,
+    ?int $timestamp = null,
+    string $contentType = 'application/json',
+): Illuminate\Testing\TestResponse {
+    $content = match (true) {
+        $body === null => '',
+        is_string($body) => $body,
+        default => (string) json_encode($body),
+    };
+    $ts = (string) ($timestamp ?? time());
+    $canonical = implode("\n", [$ts, $method, (string) parse_url($uri, PHP_URL_PATH), hash('sha256', $content)]);
+
+    return test()->call($method, $uri, [], [], [], [
+        'HTTP_X_DEVICE_ID' => $device->uuid,
+        'HTTP_X_TIMESTAMP' => $ts,
+        'HTTP_X_SIGNATURE' => App\Domain\Capture\Support\DeviceSignature::sign($key, $canonical),
+        'CONTENT_TYPE' => $contentType,
+        'HTTP_ACCEPT' => 'application/json',
+    ], $content);
+}

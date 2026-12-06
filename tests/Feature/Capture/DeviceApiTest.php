@@ -5,38 +5,16 @@ declare(strict_types=1);
 use App\Domain\Capture\Actions\IssuePairingCode;
 use App\Domain\Capture\Enums\DeviceStatus;
 use App\Domain\Capture\Models\Device;
-use App\Domain\Capture\Support\DeviceSignature;
 use App\Domain\Catalogs\Models\Site;
 use App\Domain\Catalogs\Models\Truck;
 use App\Domain\Identity\Authorization\DefaultRole;
 use App\Domain\Tenants\Enums\TenantStatus;
 use App\Domain\Tenants\Models\Tenant;
 use App\Models\User;
-use Illuminate\Testing\TestResponse;
 
 /*
 | API de dispositivos (CAP-05): vinculación con código, firma HMAC y revocación.
 */
-
-/**
- * Envía una petición firmada como lo haría el dispositivo.
- *
- * @param  array<string, mixed>|null  $body
- */
-function deviceCall(Device $device, string $key, string $method, string $uri, ?array $body = null, ?int $timestamp = null): TestResponse
-{
-    $content = $body === null ? '' : (string) json_encode($body);
-    $ts = (string) ($timestamp ?? time());
-    $canonical = implode("\n", [$ts, $method, parse_url($uri, PHP_URL_PATH), hash('sha256', $content)]);
-
-    return test()->call($method, $uri, [], [], [], [
-        'HTTP_X_DEVICE_ID' => $device->uuid,
-        'HTTP_X_TIMESTAMP' => $ts,
-        'HTTP_X_SIGNATURE' => DeviceSignature::sign($key, $canonical),
-        'CONTENT_TYPE' => 'application/json',
-        'HTTP_ACCEPT' => 'application/json',
-    ], $content);
-}
 
 beforeEach(function (): void {
     $this->manager = User::factory()->withRole(DefaultRole::OperationsManager)->create();
