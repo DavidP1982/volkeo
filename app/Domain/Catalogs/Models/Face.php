@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $site_id
  * @property string $name
  * @property bool $is_active
+ * @property-read Site $site
  */
 class Face extends Model
 {
