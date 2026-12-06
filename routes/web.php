@@ -9,6 +9,7 @@ use App\Http\Controllers\Web\Catalogs\FaceController;
 use App\Http\Controllers\Web\Catalogs\HaulRouteController;
 use App\Http\Controllers\Web\Catalogs\MaterialController;
 use App\Http\Controllers\Web\Catalogs\SiteController;
+use App\Http\Controllers\Web\Catalogs\TruckController;
 use App\Http\Controllers\Web\InvitationController;
 use App\Http\Controllers\Web\PanelController;
 use App\Http\Controllers\Web\SecurityController;
@@ -34,7 +35,7 @@ Route::middleware('auth')->group(function (): void {
         Route::get('/panel', PanelController::class)->name('panel');
         Route::get('/panel/bitacora', [AuditLogController::class, 'index'])->name('audit.index');
 
-        // Catálogos (CAT-01, 05, 06, 07). Los registros no se borran: se desactivan.
+        // Catálogos (CAT-01, 03, 04, 05, 06, 07). Los registros no se borran: se desactivan.
         Route::prefix('catalogos')->name('catalogs.')->group(function (): void {
             Route::resource('sitios', SiteController::class)
                 ->except(['show', 'destroy'])
@@ -42,6 +43,13 @@ Route::middleware('auth')->group(function (): void {
                 ->names('sites');
             Route::post('sitios/{site}/frentes', [FaceController::class, 'store'])->name('faces.store');
             Route::put('frentes/{face}', [FaceController::class, 'update'])->name('faces.update');
+
+            Route::resource('camiones', TruckController::class)
+                ->except(['show', 'destroy'])
+                ->parameters(['camiones' => 'truck'])
+                ->names('trucks');
+            Route::get('camiones/{truck}/qr', [TruckController::class, 'qr'])->name('trucks.qr');
+            Route::post('camiones/{truck}/qr', [TruckController::class, 'regenerateQr'])->name('trucks.qr.regenerate');
 
             Route::resource('materiales', MaterialController::class)
                 ->except(['show', 'destroy'])
