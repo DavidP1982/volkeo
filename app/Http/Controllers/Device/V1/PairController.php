@@ -25,13 +25,17 @@ final class PairController extends Controller
         $tenantId = $directory->tenantIdForPairingCode($code);
         $tenant = $tenantId === null ? null : Tenant::query()->find($tenantId);
 
-        $result = $tenant === null ? null : $context->run(
+        if ($tenant === null) {
+            return $this->invalidCode();
+        }
+
+        $result = $context->run(
             $tenant,
             fn (): ?array => $pair->handle($code, $request->validated('app_version')),
         );
 
-        if ($result === null || $tenant === null) {
-            return new JsonResponse(['message' => 'El código no es válido o ya venció. Genera uno nuevo en el panel.'], 422);
+        if ($result === null) {
+            return $this->invalidCode();
         }
 
         $device = $result['device'];
@@ -45,5 +49,10 @@ final class PairController extends Controller
             'tenant' => ['name' => $tenant->name, 'timezone' => $tenant->timezone],
             'max_clock_skew' => DeviceSignature::MAX_CLOCK_SKEW,
         ], 201);
+    }
+
+    private function invalidCode(): JsonResponse
+    {
+        return new JsonResponse(['message' => 'El código no es válido o ya venció. Genera uno nuevo en el panel.'], 422);
     }
 }
