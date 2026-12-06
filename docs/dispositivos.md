@@ -11,6 +11,17 @@ Celulares con la app del checador y arcos o postes autónomos. Decisión técnic
 
 Permisos: ver con `devices.view` (residente, gerente); administrar con `devices.manage` (gerente, administrador).
 
+## App del checador
+
+- Dirección: `https://<dominio>/checador`. Es pública y no muestra datos hasta vincularse.
+- En Android (Chrome) o iPhone (Safari) se agrega a la pantalla de inicio y abre como app.
+- Flujo: escanear el QR del camión (o elegirlo de la lista si no se lee) → material → llenado → ruta → foto → Registrar.
+- **Sin señal:** cada acarreo se guarda en el celular (IndexedDB) con su `client_uuid` y su foto, y se envía al volver la señal, cada minuto o con "Enviar ahora". El servidor ignora reenvíos, así que no se duplica.
+- La llave del dispositivo se guarda como `CryptoKey` no exportable: JavaScript puede firmar con ella pero no leerla.
+- La hora se corrige con la del servidor, así que un celular con el reloj mal no falla la firma.
+- El service worker (`resources/js/checker/sw.js`) guarda la página y sus archivos para abrirla sin señal. Al cambiar la app de forma importante, sube `VERSION` en `sw.js` y `CACHE_NAME` en `app.js`.
+- Si el celular se revoca, la app regresa a la pantalla de vincular y conserva los acarreos pendientes.
+
 ## API
 
 Base: `https://<dominio>/api/device/v1`. Respuestas en JSON.

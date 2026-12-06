@@ -11,6 +11,9 @@
                 <x-capture.device-status :device="$device" />
             </div>
 
+            @if ($device->type === App\Domain\Capture\Enums\DeviceType::App)
+                <p class="mb-3 text-sm">En el celular abre <a href="{{ route('checker') }}" class="font-semibold text-brand-ink underline">{{ route('checker') }}</a>, agrégala a la pantalla de inicio y teclea el código.</p>
+            @endif
             @if ($code)
                 <p class="mb-2 text-sm text-ink-soft">Teclea este código en el dispositivo. Sirve una sola vez y vence en {{ App\Domain\Capture\Support\PairingCode::VALID_HOURS }} horas. No se volverá a mostrar.</p>
                 <p class="mb-4 select-all rounded-xl bg-ink px-6 py-4 text-center font-mono text-4xl font-extrabold tracking-widest text-brand" data-pairing-code>{{ $code }}</p>

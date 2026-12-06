@@ -48,6 +48,7 @@ final class PairController extends Controller
             'site' => ['id' => $device->site_id, 'name' => $device->site->name],
             'tenant' => ['name' => $tenant->name, 'timezone' => $tenant->timezone],
             'max_clock_skew' => DeviceSignature::MAX_CLOCK_SKEW,
+            'server_time' => now()->utc()->toIso8601String(),
         ], 201);
     }
 
