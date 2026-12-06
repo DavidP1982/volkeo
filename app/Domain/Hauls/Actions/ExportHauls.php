@@ -12,6 +12,7 @@ use App\Domain\Hauls\Enums\HaulFlag;
 use App\Domain\Hauls\Enums\HaulStatus;
 use App\Domain\Hauls\Exceptions\TooManyRowsException;
 use App\Domain\Hauls\Exports\HaulsExport;
+use App\Domain\Hauls\Models\Haul;
 use App\Domain\Hauls\Support\HaulQuery;
 use App\Models\User;
 use App\Support\Audit\AuditLogger;
@@ -67,7 +68,7 @@ final readonly class ExportHauls
         $hauls = $query->with('site', 'truck', 'carrier', 'material')->orderBy('occurred_at')->orderBy('id')->get();
         $this->record($actor, 'pdf', $filters, $count);
 
-        $byCarrier = $hauls->groupBy(fn ($haul) => $haul->carrier?->name ?? 'Sin transportista')
+        $byCarrier = $hauls->groupBy(fn (Haul $haul): string => $haul->carrier_id === null ? 'Sin transportista' : $haul->carrier->name)
             ->map(fn ($group) => ['trips' => $group->count(), 'volume' => $group->sum(fn ($haul) => (float) $haul->volume)])
             ->sortKeys();
 
@@ -93,10 +94,10 @@ final readonly class ExportHauls
     private function filterLabels(array $filters): array
     {
         $labels = [
-            'Sitio' => isset($filters['site_id']) ? Site::query()->find($filters['site_id'])?->name : null,
-            'Camión' => isset($filters['truck_id']) ? Truck::query()->find($filters['truck_id'])?->economic_number : null,
-            'Transportista' => isset($filters['carrier_id']) ? Carrier::query()->find($filters['carrier_id'])?->name : null,
-            'Material' => isset($filters['material_id']) ? Material::query()->find($filters['material_id'])?->name : null,
+            'Sitio' => isset($filters['site_id']) ? Site::query()->find((int) $filters['site_id'])?->name : null,
+            'Camión' => isset($filters['truck_id']) ? Truck::query()->find((int) $filters['truck_id'])?->economic_number : null,
+            'Transportista' => isset($filters['carrier_id']) ? Carrier::query()->find((int) $filters['carrier_id'])?->name : null,
+            'Material' => isset($filters['material_id']) ? Material::query()->find((int) $filters['material_id'])?->name : null,
             'Estado' => isset($filters['status']) ? HaulStatus::tryFrom((string) $filters['status'])?->label() : null,
             'Marca' => isset($filters['flag']) ? HaulFlag::tryFrom((string) $filters['flag'])?->label() : null,
         ];
