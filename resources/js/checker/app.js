@@ -518,7 +518,7 @@ async function prune() {
  * CACHE_NAME debe ser igual a VERSION en sw.js.
  */
 async function cacheForOffline() {
-    const CACHE_NAME = 'volkeo-checador-v1';
+    const CACHE_NAME = 'volkeo-checador-v2';
 
     if (!('caches' in window) || !navigator.onLine) {
         return;
@@ -533,10 +533,10 @@ async function cacheForOffline() {
         .filter((url) => {
             const { origin, pathname } = new URL(url);
 
-            return origin === location.origin && (pathname.startsWith('/build/') || pathname.startsWith('/checador/'));
+            return origin === location.origin && (pathname.startsWith('/build/') || pathname.startsWith('/pwa/'));
         });
     const cache = await caches.open(CACHE_NAME);
-    await Promise.all([...new Set([...urls, '/checador', '/checador/manifest.webmanifest', '/checador/icon-192.png'])]
+    await Promise.all([...new Set([...urls, '/checador', '/pwa/manifest.webmanifest', '/pwa/icon-192.png'])]
         .map((url) => cache.add(url).catch(() => {})));
 }
 

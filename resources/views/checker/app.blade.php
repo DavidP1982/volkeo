@@ -14,8 +14,8 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black">
     <title>Checador · Volkeo</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-    <link rel="manifest" href="/checador/manifest.webmanifest">
-    <link rel="apple-touch-icon" href="/checador/icon-192.png">
+    <link rel="manifest" href="/pwa/manifest.webmanifest">
+    <link rel="apple-touch-icon" href="/pwa/icon-192.png">
     @vite(['resources/css/app.css', 'resources/js/checker/app.js'])
 </head>
 <body class="min-h-dvh bg-surface font-sans text-ink antialiased">

@@ -5,7 +5,7 @@
 // IndexedDB y la página los envía cuando vuelve la conexión.
 //
 // Cambia VERSION para forzar que los celulares descarguen todo de nuevo.
-const VERSION = 'volkeo-checador-v1';
+const VERSION = 'volkeo-checador-v2';
 const PAGE = '/checador';
 
 self.addEventListener('install', (event) => {
@@ -44,8 +44,8 @@ self.addEventListener('fetch', (event) => {
         return;
     }
 
-    // Archivos con huella (build de Vite), fuentes e íconos: primero lo guardado.
-    if (url.pathname.startsWith('/build/') || url.pathname.startsWith('/checador/')) {
+    // Archivos con huella (build de Vite), manifiesto e íconos (public/pwa): primero lo guardado.
+    if (url.pathname.startsWith('/build/') || url.pathname.startsWith('/pwa/')) {
         event.respondWith(
             caches.match(request).then((cached) => cached ?? fetch(request).then((response) => {
                 if (response.ok) {
