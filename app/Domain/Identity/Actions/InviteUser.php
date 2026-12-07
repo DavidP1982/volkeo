@@ -13,6 +13,7 @@ use App\Support\Audit\AuditLogger;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
 /**
  * Invita a una persona a crear su usuario en un cliente (ACC-05).
@@ -33,7 +34,7 @@ final class InviteUser
      * @param  User|null  $invitedBy  Quién invita; null si lo hace el sistema.
      * @param  list<int>  $siteIds  Sitios que recibirá al aceptar (ROL-03); ya validados del mismo cliente.
      *
-     * @throws ValidationException Si el correo ya tiene usuario en Volkeo.
+     * @throws ValidationException Si el correo ya tiene usuario en Volkeo o no se pudo enviar el correo.
      */
     public function handle(Tenant $tenant, string $email, string $name, DefaultRole $role, ?User $invitedBy = null, array $siteIds = []): UserInvitation
     {
@@ -73,8 +74,17 @@ final class InviteUser
             tenantId: $tenant->id,
         );
 
-        Notification::route('mail', $email)
-            ->notify(new UserInvitationNotification($invitation, $token));
+        try {
+            Notification::route('mail', $email)
+                ->notify(new UserInvitationNotification($invitation, $token));
+        } catch (TransportExceptionInterface $exception) {
+            // La invitación queda pendiente: se puede reenviar cuando el correo funcione.
+            report($exception);
+
+            throw ValidationException::withMessages([
+                'email' => __('La invitación quedó guardada, pero el correo no se pudo enviar. Revisa la configuración de correo y usa Reenviar.'),
+            ]);
+        }
 
         return $invitation;
     }

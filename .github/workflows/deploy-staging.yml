@@ -136,22 +136,41 @@ jobs:
 
       - name: Preparar variables
         id: config
+        env:
+          # Variable de GitHub (no secreta). Si existe, se envían correos con Resend;
+          # la llave vive en Secret Manager (deploy/staging/enable-mail.sh).
+          MAIL_FROM: ${{ vars.MAIL_FROM_ADDRESS }}
         run: |
           PROJECT_ID="${{ env.GCP_PROJECT_ID }}"
           PROJECT_NUMBER="$(gcloud projects describe "$PROJECT_ID" --format='value(projectNumber)')"
           URL="https://${SERVICE}-${PROJECT_NUMBER}.${REGION}.run.app"
           CONNECTION="${PROJECT_ID}:${REGION}:${SQL_INSTANCE}"
-          # Separadas con "@" porque APP_NAME y otros valores podrían llevar comas.
-          ENV_VARS="APP_NAME=Volkeo pruebas@APP_ENV=staging@APP_DEBUG=false@APP_URL=${URL}"
-          ENV_VARS="${ENV_VARS}@APP_LOCALE=es_MX@APP_FALLBACK_LOCALE=es@APP_FAKER_LOCALE=es_MX"
-          ENV_VARS="${ENV_VARS}@LOG_CHANNEL=stderr@LOG_LEVEL=info"
-          ENV_VARS="${ENV_VARS}@DB_CONNECTION=mysql@DB_SOCKET=/cloudsql/${CONNECTION}@DB_DATABASE=volkeo@DB_USERNAME=volkeo"
-          ENV_VARS="${ENV_VARS}@SESSION_DRIVER=database@SESSION_SECURE_COOKIE=true@CACHE_STORE=database@QUEUE_CONNECTION=sync"
-          ENV_VARS="${ENV_VARS}@MAIL_MAILER=log@FILESYSTEM_DISK=local"
+          # Separadas con "|" porque APP_NAME podría llevar comas y los correos llevan "@".
+          ENV_VARS="APP_NAME=Volkeo pruebas|APP_ENV=staging|APP_DEBUG=false|APP_URL=${URL}"
+          ENV_VARS="${ENV_VARS}|APP_LOCALE=es_MX|APP_FALLBACK_LOCALE=es|APP_FAKER_LOCALE=es_MX"
+          ENV_VARS="${ENV_VARS}|LOG_CHANNEL=stderr|LOG_LEVEL=info"
+          ENV_VARS="${ENV_VARS}|DB_CONNECTION=mysql|DB_SOCKET=/cloudsql/${CONNECTION}|DB_DATABASE=volkeo|DB_USERNAME=volkeo"
+          ENV_VARS="${ENV_VARS}|SESSION_DRIVER=database|SESSION_SECURE_COOKIE=true|CACHE_STORE=database|QUEUE_CONNECTION=sync"
+          ENV_VARS="${ENV_VARS}|FILESYSTEM_DISK=local"
+          SECRETS="APP_KEY=volkeo-staging-app-key:latest,DB_PASSWORD=volkeo-staging-db-password:latest"
+
+          if [[ "$MAIL_FROM" =~ ^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$ ]]; then
+            # Resend por SMTP: puerto 587 con STARTTLS; usuario fijo "resend", contraseña = llave.
+            ENV_VARS="${ENV_VARS}|MAIL_MAILER=smtp|MAIL_HOST=smtp.resend.com|MAIL_PORT=587|MAIL_SCHEME=smtp"
+            ENV_VARS="${ENV_VARS}|MAIL_USERNAME=resend|MAIL_FROM_ADDRESS=${MAIL_FROM}|MAIL_FROM_NAME=Volkeo"
+            SECRETS="${SECRETS},MAIL_PASSWORD=volkeo-staging-mail-password:latest"
+            echo "Correo: Resend, remitente ${MAIL_FROM}" >> "$GITHUB_STEP_SUMMARY"
+          else
+            [ -z "$MAIL_FROM" ] || echo "::warning::MAIL_FROM_ADDRESS no es un correo válido; los correos solo se registran."
+            ENV_VARS="${ENV_VARS}|MAIL_MAILER=log"
+            echo "Correo: apagado (solo se registra). Ver docs/despliegue-pruebas.md" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
           {
             echo "url=$URL"
             echo "connection=$CONNECTION"
             echo "env_vars=$ENV_VARS"
+            echo "secrets=$SECRETS"
             echo "runtime_sa=volkeo-staging-run@${PROJECT_ID}.iam.gserviceaccount.com"
           } >> "$GITHUB_OUTPUT"
 
@@ -169,7 +188,7 @@ jobs:
             --args "$ARGS" \
             --service-account "${{ steps.config.outputs.runtime_sa }}" \
             --set-cloudsql-instances "${{ steps.config.outputs.connection }}" \
-            --set-env-vars "^@^${{ steps.config.outputs.env_vars }}" \
+            --set-env-vars "^|^${{ steps.config.outputs.env_vars }}" \
             --set-secrets "APP_KEY=volkeo-staging-app-key:latest,DB_PASSWORD=volkeo-staging-db-password:latest" \
             --max-retries 0 \
             --task-timeout 10m \
@@ -183,8 +202,8 @@ jobs:
             --image "${{ steps.imagen.outputs.image }}" \
             --service-account "${{ steps.config.outputs.runtime_sa }}" \
             --add-cloudsql-instances "${{ steps.config.outputs.connection }}" \
-            --set-env-vars "^@^${{ steps.config.outputs.env_vars }}" \
-            --set-secrets "APP_KEY=volkeo-staging-app-key:latest,DB_PASSWORD=volkeo-staging-db-password:latest" \
+            --set-env-vars "^|^${{ steps.config.outputs.env_vars }}" \
+            --set-secrets "${{ steps.config.outputs.secrets }}" \
             --allow-unauthenticated \
             --port 8080 \
             --memory 512Mi \

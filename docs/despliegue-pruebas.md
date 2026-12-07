@@ -71,6 +71,27 @@ A partir de ahí, cada fusión a `main` la actualiza sola.
 
 Las organizaciones de Google Workspace bloquean por omisión que un servicio sea público. Para el servidor de pruebas: Consola > **Cloud Run** > `volkeo-staging` > pestaña **Seguridad** > en Autenticación elige **Permitir acceso público** > **Guardar**. Se hace una sola vez; las publicaciones siguientes conservan el ajuste. El inicio de sesión de Volkeo sigue protegiendo los datos.
 
+## Correo (invitaciones, recuperación de contraseña, avisos de bloqueo)
+
+Sin configurar, el servidor de pruebas **no envía correos**: solo los escribe en el registro (`MAIL_MAILER=log`). Para enviarlos se usa [Resend](https://resend.com) por SMTP (`smtp.resend.com`, puerto 587, usuario `resend`, la contraseña es la llave).
+
+1. Crea una cuenta en resend.com.
+2. **API Keys > Create API Key**, permiso **Sending access**. Copia la llave (empieza con `re_`); solo se muestra una vez.
+3. En Google Cloud, con el proyecto de pruebas, abre **Cloud Shell** y pega:
+
+```bash
+curl -fsSLO https://raw.githubusercontent.com/DavidP1982/volkeo/main/deploy/staging/enable-mail.sh
+bash enable-mail.sh ID_DEL_PROYECTO
+```
+
+   Pega la llave cuando la pida (no se ve en pantalla). Queda en Secret Manager como `volkeo-staging-mail-password`.
+4. En GitHub: **Settings > Secrets and variables > Actions > Variables > New repository variable**. Nombre `MAIL_FROM_ADDRESS`, valor el remitente:
+   - Sin dominio propio: `onboarding@resend.dev`. Resend **solo entrega al correo con el que abriste la cuenta**; sirve para probar.
+   - Con dominio verificado en Resend (**Domains > Add domain** y los registros DNS que indica): por ejemplo `no-responder@tudominio.com`. Así llega a cualquier persona.
+5. **Actions > Servidor de pruebas > Run workflow** sin marcar la casilla. El resumen de la ejecución dice "Correo: Resend".
+
+Para apagar el envío, borra la variable `MAIL_FROM_ADDRESS` y vuelve a publicar.
+
 ## Operación
 
 | Quiero... | Cómo |
@@ -87,6 +108,6 @@ Las organizaciones de Google Workspace bloquean por omisión que un servicio sea
 
 - Ninguna contraseña ni llave está en el repositorio ni en GitHub. `APP_KEY` y la contraseña de la base se generan en Google Cloud y viven en Secret Manager.
 - GitHub se autentica con Google por Workload Identity Federation, limitado a este repositorio por su id numérico. No existe una llave de cuenta de servicio que se pueda filtrar.
-- La cuenta de publicación solo puede publicar en Cloud Run, subir imágenes y usar la cuenta de la aplicación. La cuenta de la aplicación solo puede conectarse a Cloud SQL y leer sus dos secretos.
+- La cuenta de publicación solo puede publicar en Cloud Run, subir imágenes y usar la cuenta de la aplicación. La cuenta de la aplicación solo puede conectarse a Cloud SQL y leer sus secretos (`APP_KEY`, contraseña de la base y, si se activa el correo, la llave de Resend).
 - `APP_DEBUG=false`: los errores no muestran detalles en pantalla; se consultan en el registro.
 - El servidor de pruebas es público en internet. No cargues datos reales de clientes.
