@@ -17,6 +17,7 @@ use App\Http\Controllers\Web\Hauls\HaulController;
 use App\Http\Controllers\Web\InvitationController;
 use App\Http\Controllers\Web\PanelController;
 use App\Http\Controllers\Web\SecurityController;
+use App\Http\Controllers\Web\Settlements\RateController;
 use App\Http\Controllers\Web\UserController;
 use App\Http\Middleware\EnsureTwoFactorIsEnabled;
 use Illuminate\Support\Facades\Route;
@@ -64,6 +65,12 @@ Route::middleware('auth')->group(function (): void {
         Route::post('/acarreos/{haul}/validar', [HaulController::class, 'validateHaul'])->name('hauls.validate');
         Route::post('/acarreos/{haul}/rechazar', [HaulController::class, 'reject'])->name('hauls.reject');
         Route::post('/acarreos/{haul}/corregir', [HaulController::class, 'correct'])->name('hauls.correct');
+
+        // Tarifas (COR-01): no se borran; se desactivan o se cierra su vigencia.
+        Route::resource('tarifas', RateController::class)
+            ->except(['show', 'destroy'])
+            ->parameters(['tarifas' => 'rate'])
+            ->names('rates');
 
         // Catálogos (CAT-01, 03, 04, 05, 06, 07, 08) y dispositivos (CAP-05). Los registros no se borran: se desactivan.
         Route::prefix('catalogos')->name('catalogs.')->group(function (): void {

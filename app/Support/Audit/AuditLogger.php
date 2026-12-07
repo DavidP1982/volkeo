@@ -30,6 +30,9 @@ final class AuditLogger
     /** Descargas de información (Excel, PDF). */
     public const string EXPORTS = 'exports';
 
+    /** Tarifas, cortes y pagos. */
+    public const string SETTLEMENTS = 'settlements';
+
     public function __construct(
         private readonly TenantContext $context,
         private readonly Request $request,
