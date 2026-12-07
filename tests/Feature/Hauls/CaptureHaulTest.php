@@ -8,6 +8,7 @@ use App\Domain\Catalogs\Models\Material;
 use App\Domain\Catalogs\Models\Site;
 use App\Domain\Catalogs\Models\Truck;
 use App\Domain\Catalogs\Support\TruckQrCode;
+use App\Domain\Hauls\Enums\HaulDirection;
 use App\Domain\Hauls\Models\Haul;
 use App\Domain\Hauls\Models\HaulEvent;
 use App\Domain\Tenants\Models\Tenant;
@@ -204,4 +205,12 @@ it('rechaza acarreos enviados por un arco en el endpoint de la app', function ()
     $arch = inTenant($this->tenant, fn () => Device::factory()->arch()->active('k3')->create(['site_id' => $this->device->site_id]));
 
     deviceCall($arch, 'k3', 'POST', '/api/device/v1/hauls', ['hauls' => [haulInput()]])->assertForbidden();
+});
+
+it('guarda el sentido elegido en la app y rechaza uno inválido', function (): void {
+    sendHauls(haulInput(['direction' => 'exit']))->assertOk()->assertJsonPath('results.0.status', 'created');
+
+    expect(inTenant($this->tenant, fn () => Haul::query()->sole()->direction))->toBe(HaulDirection::Exit);
+
+    sendHauls(haulInput(['direction' => 'arriba']))->assertJsonPath('results.0.status', 'invalid');
 });
