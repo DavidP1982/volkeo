@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Http\Controllers\Web\AuditLogController;
 use App\Http\Controllers\Web\Capture\DeviceController;
 use App\Http\Controllers\Web\Catalogs\CarrierController;
+use App\Http\Controllers\Web\Catalogs\CatalogImportController;
 use App\Http\Controllers\Web\Catalogs\DriverController;
 use App\Http\Controllers\Web\Catalogs\FaceController;
 use App\Http\Controllers\Web\Catalogs\HaulRouteController;
@@ -52,8 +53,13 @@ Route::middleware('auth')->group(function (): void {
         Route::post('/acarreos/{haul}/rechazar', [HaulController::class, 'reject'])->name('hauls.reject');
         Route::post('/acarreos/{haul}/corregir', [HaulController::class, 'correct'])->name('hauls.correct');
 
-        // Catálogos (CAT-01, 03, 04, 05, 06, 07) y dispositivos (CAP-05). Los registros no se borran: se desactivan.
+        // Catálogos (CAT-01, 03, 04, 05, 06, 07, 08) y dispositivos (CAP-05). Los registros no se borran: se desactivan.
         Route::prefix('catalogos')->name('catalogs.')->group(function (): void {
+            // Importación desde Excel (CAT-08): todo o nada, con errores por fila.
+            Route::get('importar', [CatalogImportController::class, 'create'])->name('import.create');
+            Route::post('importar', [CatalogImportController::class, 'store'])->middleware('throttle:10,1')->name('import.store');
+            Route::get('importar/{type}/plantilla', [CatalogImportController::class, 'template'])->name('import.template');
+
             Route::resource('sitios', SiteController::class)
                 ->except(['show', 'destroy'])
                 ->parameters(['sitios' => 'site'])
