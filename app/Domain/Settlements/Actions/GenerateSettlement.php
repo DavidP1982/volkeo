@@ -86,7 +86,7 @@ final readonly class GenerateSettlement
                 $quote = $this->rates->quote($haul);
 
                 if ($quote === null || $quote->amount === null || $quote->quantity === null) {
-                    $missing[] = $this->describe($haul, $quote?->problem ?? 'Ninguna tarifa le aplica.');
+                    $missing[] = $this->describe($haul, $quote->problem ?? 'Ninguna tarifa le aplica.');
 
                     continue;
                 }
