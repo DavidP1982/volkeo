@@ -100,6 +100,11 @@
 
             <form data-capture-form class="space-y-6">
                 <fieldset>
+                    <legend class="mb-2 text-lg font-extrabold">Sentido</legend>
+                    <div data-directions class="grid grid-cols-2 gap-2"></div>
+                </fieldset>
+
+                <fieldset>
                     <legend class="mb-2 text-lg font-extrabold">Material</legend>
                     <div data-materials class="grid grid-cols-2 gap-2"></div>
                 </fieldset>

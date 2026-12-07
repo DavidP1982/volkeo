@@ -10,6 +10,7 @@ it('sirve la app sin sesión y sin datos de ningún cliente', function (): void 
     $this->get('/checador')
         ->assertOk()
         ->assertSee('Vincular este celular')
+        ->assertSee('data-directions', false)
         ->assertSee('/pwa/manifest.webmanifest', false);
 });
 

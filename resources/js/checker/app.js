@@ -9,7 +9,21 @@ import { ApiError, importKey, pair, serverNow, setClockOffset, signed } from './
 import { startScanner, stopScanner } from './scanner.js';
 import { hauls, kv, persist } from './store.js';
 
-const APP_VERSION = 'checador-web-1.0.0';
+const APP_VERSION = 'checador-web-1.1.0';
+
+// Sentido del acarreo (CAP-01). Se recuerda el último elegido en este celular.
+const DIRECTIONS = [['entry', 'Entrada'], ['exit', 'Salida']];
+const DIRECTION_KEY = 'volkeo-checador-direction';
+
+function savedDirection() {
+    const value = localStorage.getItem(DIRECTION_KEY);
+
+    return DIRECTIONS.some(([key]) => key === value) ? value : null;
+}
+
+function directionLabel(value) {
+    return DIRECTIONS.find(([key]) => key === value)?.[1] ?? 'Sin sentido';
+}
 const FILLS = [25, 50, 75, 100];
 const SYNC_EVERY_MS = 60_000;
 const CONFIG_EVERY_MS = 15 * 60_000;
@@ -25,6 +39,7 @@ const state = {
     qr: null,
     manualTruck: false,
     materialId: null,
+    direction: null, // 'entry' | 'exit'; obligatorio para guardar
     fill: 100,
     photo: null,
     position: null,
@@ -94,7 +109,7 @@ async function renderHome() {
         const left = el('div', 'min-w-0');
         left.append(
             el('p', 'truncate font-extrabold', `${haul.truckLabel} · ${haul.materialName}`),
-            el('p', 'text-sm text-ink-soft', `${formatTime(haul.payload.occurred_at)} · ${haul.payload.fill_percentage} %`),
+            el('p', 'text-sm text-ink-soft', `${formatTime(haul.payload.occurred_at)} · ${directionLabel(haul.payload.direction)} · ${haul.payload.fill_percentage} %`),
         );
 
         if (haul.state === 'error') {
@@ -263,6 +278,7 @@ function renderTruckList(filter) {
 function beginCapture(truck, qr, manual) {
     Object.assign(state, {
         truck, qr, manualTruck: manual, photo: null, position: null, fill: 100,
+        direction: savedDirection(),
         materialId: truck.material_id ?? state.config.materials[0]?.id ?? null,
     });
 
@@ -302,6 +318,11 @@ function choiceButton(label, selected, onClick) {
 }
 
 function renderChoices() {
+    $('[data-directions]').replaceChildren(...DIRECTIONS.map(([value, label]) => choiceButton(
+        label,
+        value === state.direction,
+        () => { state.direction = value; renderChoices(); },
+    )));
     $('[data-materials]').replaceChildren(...state.config.materials.map((material) => choiceButton(
         material.name,
         material.id === state.materialId,
@@ -382,6 +403,12 @@ async function onCapture(event) {
     event.preventDefault();
     alertMessage(null);
 
+    if (!state.direction) {
+        alertMessage('Elige si es entrada o salida.');
+
+        return;
+    }
+
     if (!state.materialId) {
         alertMessage('Elige el material.');
 
@@ -402,6 +429,7 @@ async function onCapture(event) {
         qr: state.manualTruck ? null : state.qr,
         truck_id: state.manualTruck ? state.truck.id : null,
         material_id: state.materialId,
+        direction: state.direction,
         fill_percentage: state.fill,
         route_id: routeValue ? Number(routeValue) : null,
         latitude: state.position?.latitude ?? null,
@@ -421,8 +449,10 @@ async function onCapture(event) {
         materialName: material?.name ?? '',
     });
 
+    localStorage.setItem(DIRECTION_KEY, state.direction);
+
     const estimate = (Number(state.truck.capacity) * state.fill / 100).toFixed(2);
-    $('[data-done-detail]').textContent = `${state.truck.economic_number} · ${material?.name ?? ''} · ${estimate} m³`;
+    $('[data-done-detail]').textContent = `${state.truck.economic_number} · ${directionLabel(state.direction)} · ${material?.name ?? ''} · ${estimate} m³`;
     navigator.vibrate?.([60, 40, 60]);
     show('done');
     sync();
