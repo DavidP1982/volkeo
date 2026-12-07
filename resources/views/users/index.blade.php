@@ -6,6 +6,9 @@
     </div>
 
     <x-flash />
+    @error('email')
+        <p class="mb-6 rounded-lg bg-danger/10 p-3 text-sm text-danger" role="alert">{{ $message }}</p>
+    @enderror
 
     @php $siteScoped = array_map(fn ($role) => $role->value, \App\Domain\Hauls\Support\HaulVisibility::SITE_SCOPED); @endphp
 
