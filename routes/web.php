@@ -52,6 +52,7 @@ Route::middleware('auth')->group(function (): void {
         Route::post('/usuarios/invitar', [UserController::class, 'store'])->middleware('throttle:20,1')->name('users.store');
         Route::get('/usuarios/{member}/editar', [UserController::class, 'edit'])->whereNumber('member')->name('users.edit');
         Route::put('/usuarios/{member}', [UserController::class, 'update'])->whereNumber('member')->name('users.update');
+        Route::put('/usuarios/{member}/portal', [UserController::class, 'updatePortal'])->whereNumber('member')->name('users.portal');
         Route::post('/usuarios/invitaciones/{invitation}/reenviar', [UserController::class, 'resendInvitation'])
             ->whereNumber('invitation')->middleware('throttle:20,1')->name('users.invitations.resend');
         Route::post('/usuarios/invitaciones/{invitation}/cancelar', [UserController::class, 'cancelInvitation'])
@@ -83,6 +84,10 @@ Route::middleware('auth')->group(function (): void {
         Route::post('/cortes/{settlement}/autorizar', [SettlementController::class, 'approve'])
             ->whereNumber('settlement')->middleware('throttle:10,1')->name('settlements.approve');
         Route::post('/cortes/{settlement}/pagar', [SettlementController::class, 'markPaid'])->whereNumber('settlement')->name('settlements.pay');
+        Route::get('/cortes/{settlement}/excel', [SettlementController::class, 'exportExcel'])
+            ->whereNumber('settlement')->middleware('throttle:30,1')->name('settlements.export.excel');
+        Route::get('/cortes/{settlement}/pdf', [SettlementController::class, 'exportPdf'])
+            ->whereNumber('settlement')->middleware('throttle:20,1')->name('settlements.export.pdf');
         Route::post('/cortes/{settlement}/cancelar', [SettlementController::class, 'cancel'])->whereNumber('settlement')->name('settlements.cancel');
         Route::post('/cortes/{settlement}/descuentos', [SettlementController::class, 'storeDeduction'])->whereNumber('settlement')->name('settlements.deductions.store');
         Route::delete('/cortes/{settlement}/descuentos/{deduction}', [SettlementController::class, 'destroyDeduction'])

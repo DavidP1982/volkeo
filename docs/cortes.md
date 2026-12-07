@@ -1,4 +1,4 @@
-# Cortes (COR-02, COR-03)
+# Cortes (COR-02, COR-03, COR-04)
 
 Un corte cierra un periodo para pagarle a un transportista o a un chofer. Decisión técnica en [ADR 0010](adr/0010-cortes.md).
 
@@ -41,11 +41,13 @@ Cada paso guarda quién y cuándo, y queda en la bitácora (`settlement_reviewed
 | Administrador | Sí | Sí | Sí | Sí |
 | Finanzas | Sí | Sí | No | Sí |
 | Gerente de operaciones | Sí | No | No | No |
-| Transportista, chofer | En su portal (COR-04) | No | No | No |
+| Transportista, chofer | Solo los suyos, autorizados o pagados | No | No | No |
 | Demás roles | No | No | No | No |
 
 Un corte de otro cliente responde 404.
 
-## Siguiente (COR-04)
+## Relación de pago y portal (COR-04)
 
-Relación de pago en Excel y PDF, y el portal del transportista.
+- En el detalle del corte, **Excel** y **PDF** descargan la relación de pago: a quién, periodo, cada acarreo con su tarifa e importe, descuentos y neto. La descarga queda en la bitácora (`settlement_exported`). Pueden descargarla quienes ven el corte y tienen permiso de exportar (el chofer no).
+- **Portal:** en **Usuarios → editar**, la sección "Portal del transportista o chofer" liga al usuario con su transportista o chofer del catálogo. Con el rol Transportista ve en **Cortes** solo los de su transportista; con el rol Chofer, los suyos. Solo ve cortes **autorizados o pagados**: borradores y revisados aún pueden cambiar. Sin liga, no ve ninguno.
+- Un transportista o chofer tiene a lo más un usuario; ligarlo a otro reemplaza al anterior y queda en la bitácora (`user_portal_linked`).

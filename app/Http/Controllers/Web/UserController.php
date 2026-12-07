@@ -4,14 +4,18 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Web;
 
+use App\Domain\Catalogs\Models\Carrier;
+use App\Domain\Catalogs\Models\Driver;
 use App\Domain\Catalogs\Models\Site;
 use App\Domain\Hauls\Support\HaulVisibility;
 use App\Domain\Identity\Actions\InviteUser;
+use App\Domain\Identity\Actions\LinkPortalUser;
 use App\Domain\Identity\Actions\UpdateUserAccess;
 use App\Domain\Identity\Authorization\DefaultRole;
 use App\Domain\Identity\Models\UserInvitation;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Identity\InviteUserRequest;
+use App\Http\Requests\Identity\LinkPortalUserRequest;
 use App\Http\Requests\Identity\UpdateUserAccessRequest;
 use App\Models\User;
 use App\Support\Audit\AuditLogger;
@@ -100,6 +104,10 @@ final class UserController extends Controller
             'member' => $user,
             'memberRoles' => $user->getRoleNames()->all(),
             'memberSites' => $user->sites()->pluck('sites.id')->map(fn (mixed $id): int => (int) $id)->all(),
+            'carriers' => Carrier::query()->orderBy('name')->pluck('name', 'id')->all(),
+            'drivers' => Driver::query()->orderBy('name')->pluck('name', 'id')->all(),
+            'memberCarrier' => Carrier::query()->where('user_id', $user->id)->value('id'),
+            'memberDriver' => Driver::query()->where('user_id', $user->id)->value('id'),
         ]);
     }
 
@@ -114,6 +122,19 @@ final class UserController extends Controller
         $update->handle($this->actor($request), $user, $request->roles(), $request->siteIds());
 
         return redirect()->route('users.index')->with('status', 'Accesos de '.$user->name.' actualizados.');
+    }
+
+    /**
+     * Liga el usuario a su transportista o chofer para el portal (COR-04).
+     */
+    public function updatePortal(LinkPortalUserRequest $request, int $member, LinkPortalUser $link): RedirectResponse
+    {
+        $user = $this->member($member);
+        Gate::authorize('update', $user);
+
+        $link->handle($this->actor($request), $user, $request->carrierId(), $request->driverId());
+
+        return redirect()->route('users.edit', $user->id)->with('status', 'Portal de '.$user->name.' actualizado.');
     }
 
     /**

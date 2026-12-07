@@ -9,6 +9,12 @@
     <div class="mb-6 flex flex-wrap items-center gap-3">
         <h1 class="text-2xl font-extrabold">Corte {{ $settlement->folio() }} · {{ $settlement->payeeName() }}</h1>
         <span class="rounded-full px-2 py-0.5 text-xs font-semibold {{ $settlement->status->badgeClasses() }}">{{ $settlement->status->label() }}</span>
+        @can('export', $settlement)
+            <span class="ml-auto flex gap-2">
+                <a href="{{ route('settlements.export.excel', $settlement) }}" class="rounded-lg px-3 py-2 text-sm font-semibold ring-1 ring-line hover:bg-surface">Excel</a>
+                <a href="{{ route('settlements.export.pdf', $settlement) }}" class="rounded-lg px-3 py-2 text-sm font-semibold ring-1 ring-line hover:bg-surface">PDF</a>
+            </span>
+        @endcan
     </div>
 
     <x-flash />
