@@ -23,6 +23,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string $email
  * @property string $name
  * @property DefaultRole $role Rol que recibirá al aceptar.
+ * @property list<int>|null $site_ids Sitios que recibirá al aceptar (ROL-03).
  * @property string $token_hash
  * @property int|null $invited_by
  * @property CarbonImmutable $expires_at
@@ -35,7 +36,7 @@ class UserInvitation extends Model
     public const int VALID_HOURS = 72;
 
     /** @var list<string> */
-    protected $fillable = ['email', 'name', 'role', 'expires_at'];
+    protected $fillable = ['email', 'name', 'role', 'site_ids', 'expires_at'];
 
     /**
      * Calcula el hash con el que se guarda un token.
@@ -88,6 +89,7 @@ class UserInvitation extends Model
     {
         return [
             'role' => DefaultRole::class,
+            'site_ids' => 'array',
             'expires_at' => 'immutable_datetime',
             'accepted_at' => 'immutable_datetime',
         ];

@@ -25,7 +25,19 @@
 
 ## Invitaciones
 
-`InviteUser` crea una invitación con rol y envía el enlace por correo. El enlace vence en 72 horas y se usa una vez. En la base solo se guarda el hash SHA-256 del token. `AcceptInvitation` crea el usuario en el cliente con su rol.
+`InviteUser` crea una invitación con rol (y sitios) y envía el enlace por correo. El enlace vence en 72 horas y se usa una vez. En la base solo se guarda el hash SHA-256 del token. `AcceptInvitation` crea el usuario en el cliente con su rol y sus sitios.
+
+## Pantalla de usuarios (ACC-05, ROL-03)
+
+- `/usuarios`, solo con `users.manage` (administrador del cliente, `UserPolicy`). Lista usuarios e invitaciones pendientes; invita, reenvía (enlace nuevo, el anterior deja de servir), cancela y cambia roles y sitios.
+- Los usuarios no usan `BelongsToTenant`, así que `UserController` los busca siempre con el `tenant_id` del cliente activo: un id de otro cliente da 404.
+- `UpdateUserAccess` cambia roles y sitios. Nadie se quita a sí mismo el rol de administrador y el cliente siempre conserva al menos uno. Cada cambio queda en la bitácora (`user_access_updated`) con los roles y sitios antes y después.
+
+## Sitios asignados (ROL-03)
+
+- Tabla `site_user` (con `tenant_id`). Los sitios se validan contra el cliente activo al invitar y al editar.
+- Residente y consulta solo ven acarreos (lista, detalle, revisión y exportaciones) de sus sitios (`HaulVisibility`). **Sin sitios asignados no ven ninguno**: el alcance falla cerrado. La pantalla de usuarios lo marca como "Ninguno: no ve acarreos".
+- Administrador, gerente de operaciones y finanzas ven todos los sitios sin asignación. Transportista, chofer y checador siguen con su alcance propio (sus camiones, sus acarreos, lo capturado hoy).
 
 ## Contraseñas y sesiones
 

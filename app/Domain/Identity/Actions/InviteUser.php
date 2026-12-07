@@ -31,10 +31,11 @@ final class InviteUser
      * @param  string  $name  Nombre de la persona invitada.
      * @param  DefaultRole  $role  Rol que recibirá al aceptar.
      * @param  User|null  $invitedBy  Quién invita; null si lo hace el sistema.
+     * @param  list<int>  $siteIds  Sitios que recibirá al aceptar (ROL-03); ya validados del mismo cliente.
      *
      * @throws ValidationException Si el correo ya tiene usuario en Volkeo.
      */
-    public function handle(Tenant $tenant, string $email, string $name, DefaultRole $role, ?User $invitedBy = null): UserInvitation
+    public function handle(Tenant $tenant, string $email, string $name, DefaultRole $role, ?User $invitedBy = null, array $siteIds = []): UserInvitation
     {
         $email = Str::lower(trim($email));
 
@@ -56,6 +57,7 @@ final class InviteUser
             'email' => $email,
             'name' => $name,
             'role' => $role,
+            'site_ids' => array_values(array_unique($siteIds)),
             'expires_at' => now()->addHours(UserInvitation::VALID_HOURS),
         ]);
         $invitation->tenant_id = $tenant->id;

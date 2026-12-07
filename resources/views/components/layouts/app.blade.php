@@ -29,6 +29,9 @@
                 @if ($catalogHome)
                     <a href="{{ route($catalogHome) }}" @class(['hover:text-brand', 'text-brand' => request()->routeIs('catalogs.*')])>Catálogos</a>
                 @endif
+                @can('viewAny', \App\Models\User::class)
+                    <a href="{{ route('users.index') }}" @class(['hover:text-brand', 'text-brand' => request()->routeIs('users.*')])>Usuarios</a>
+                @endcan
                 @can('audit.view')
                     <a href="{{ route('audit.index') }}" @class(['hover:text-brand', 'text-brand' => request()->routeIs('audit.*')])>Bitácora</a>
                 @endcan

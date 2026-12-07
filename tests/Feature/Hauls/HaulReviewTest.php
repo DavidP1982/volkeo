@@ -27,6 +27,8 @@ beforeEach(function (): void {
         Truck::factory()->create(['economic_number' => 'C-101', 'capacity' => '14.00']),
         Material::factory()->create(['name' => 'Tepetate']),
     ]);
+
+    assignSites($this->resident, $this->site);
 });
 
 /**
@@ -134,6 +136,7 @@ it('valida varios a la vez solo los pendientes del cliente', function (): void {
 
 it('no deja revisar a quien solo consulta y da 404 con acarreos de otro cliente', function (): void {
     $viewer = User::factory()->forTenant($this->tenant)->withRole(DefaultRole::Viewer)->create();
+    assignSites($viewer, $this->site);
     $haul = makeHaul();
     $foreign = inTenant(Tenant::factory()->create(), fn () => Haul::factory()->create());
 

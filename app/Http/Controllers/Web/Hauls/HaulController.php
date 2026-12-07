@@ -20,11 +20,13 @@ use App\Domain\Hauls\Exceptions\HaulLockedException;
 use App\Domain\Hauls\Exceptions\TooManyRowsException;
 use App\Domain\Hauls\Models\Haul;
 use App\Domain\Hauls\Support\HaulQuery;
+use App\Domain\Hauls\Support\HaulVisibility;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Hauls\BulkValidateRequest;
 use App\Http\Requests\Hauls\CorrectHaulRequest;
 use App\Http\Requests\Hauls\HaulFilterRequest;
 use App\Http\Requests\Hauls\ReviewHaulRequest;
+use App\Models\User;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Response;
@@ -58,7 +60,7 @@ final class HaulController extends Controller
             'filters' => $filters,
             'timezone' => $timezone,
             'totals' => $totals,
-            'sites' => Site::query()->orderBy('name')->pluck('name', 'id')->all(),
+            'sites' => $this->siteOptions($this->actor($request)),
             'trucks' => Truck::query()->orderBy('economic_number')->pluck('economic_number', 'id')->all(),
             'carriers' => Carrier::query()->orderBy('name')->pluck('name', 'id')->all(),
             'materials' => Material::query()->orderBy('name')->pluck('name', 'id')->all(),
@@ -159,6 +161,20 @@ final class HaulController extends Controller
         } catch (TooManyRowsException $exception) {
             return redirect()->route('hauls.index', $request->query())->withErrors(['export' => $exception->getMessage()]);
         }
+    }
+
+    /**
+     * Sitios del filtro: solo los asignados para residente y consulta (ROL-03).
+     *
+     * @return array<int, string>
+     */
+    private function siteOptions(User $user): array
+    {
+        $ids = HaulVisibility::siteIds($user);
+
+        return Site::query()
+            ->when($ids !== null, fn ($query) => $query->whereIn('id', $ids ?? []))
+            ->orderBy('name')->pluck('name', 'id')->all();
     }
 
     private function timezone(): string
