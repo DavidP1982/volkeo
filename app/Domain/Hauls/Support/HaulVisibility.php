@@ -66,8 +66,10 @@ final class HaulVisibility
             return null;
         }
 
-        return DB::table('site_user')->where('user_id', $user->id)->pluck('site_id')
-            ->map(fn (mixed $id): int => (int) $id)->values()->all();
+        return array_values(array_map(
+            fn (mixed $id): int => (int) $id,
+            DB::table('site_user')->where('user_id', $user->id)->pluck('site_id')->all(),
+        ));
     }
 
     /**
