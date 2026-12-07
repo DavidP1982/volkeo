@@ -11,6 +11,7 @@ use App\Domain\Hauls\Models\Haul;
 use App\Domain\Settlements\Actions\AddSettlementDeduction;
 use App\Domain\Settlements\Actions\AuthorizeSettlement;
 use App\Domain\Settlements\Actions\CancelSettlement;
+use App\Domain\Settlements\Actions\ExportSettlement;
 use App\Domain\Settlements\Actions\GenerateSettlement;
 use App\Domain\Settlements\Actions\MarkSettlementPaid;
 use App\Domain\Settlements\Actions\RemoveSettlementDeduction;
@@ -19,14 +20,17 @@ use App\Domain\Settlements\Actions\ReviewSettlement;
 use App\Domain\Settlements\Enums\SettlementStatus;
 use App\Domain\Settlements\Models\Settlement;
 use App\Domain\Settlements\Models\SettlementDeduction;
+use App\Domain\Settlements\Support\SettlementVisibility;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Settlements\GenerateSettlementRequest;
 use App\Http\Requests\Settlements\SettlementDeductionRequest;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 /**
  * Pantallas de cortes (COR-02, COR-03): lista, generar, detalle, descuentos y
@@ -45,7 +49,7 @@ final class SettlementController extends Controller
 
         $status = SettlementStatus::tryFrom($request->string('estatus')->toString());
 
-        $settlements = Settlement::query()
+        $settlements = SettlementVisibility::apply(Settlement::query(), $this->actor($request))
             ->with('carrier', 'driver')
             ->when($status !== null, fn ($query) => $query->where('status', $status))
             ->orderByDesc('number')
@@ -55,7 +59,7 @@ final class SettlementController extends Controller
         return view('settlements.index', [
             'settlements' => $settlements,
             'status' => $status,
-            'statuses' => SettlementStatus::cases(),
+            'statuses' => SettlementVisibility::isPortalUser($this->actor($request)) ? SettlementVisibility::PORTAL_STATUSES : SettlementStatus::cases(),
         ]);
     }
 
@@ -200,6 +204,26 @@ final class SettlementController extends Controller
         $cancel->handle($this->actor($request), $settlement, $this->reason($request));
 
         return redirect()->route('settlements.show', $settlement)->with('status', 'Corte cancelado. Sus acarreos quedaron libres para otro corte.');
+    }
+
+    /**
+     * Relación de pago en Excel (COR-04).
+     */
+    public function exportExcel(Request $request, Settlement $settlement, ExportSettlement $export): BinaryFileResponse
+    {
+        Gate::authorize('export', $settlement);
+
+        return $export->excel($this->actor($request), $settlement);
+    }
+
+    /**
+     * Relación de pago en PDF (COR-04).
+     */
+    public function exportPdf(Request $request, Settlement $settlement, ExportSettlement $export): Response
+    {
+        Gate::authorize('export', $settlement);
+
+        return $export->pdf($this->actor($request), $settlement);
     }
 
     /**

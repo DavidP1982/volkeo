@@ -336,9 +336,16 @@ it('deja ver cortes al gerente pero no generarlos, y los niega a los demás role
         ->post("/cortes/{$settlement->id}/cancelar", ['reason' => 'x'])
         ->assertForbidden();
 
-    foreach ([DefaultRole::Resident, DefaultRole::Checker, DefaultRole::Carrier, DefaultRole::Driver, DefaultRole::Viewer] as $role) {
+    foreach ([DefaultRole::Resident, DefaultRole::Checker, DefaultRole::Viewer] as $role) {
         $user = User::factory()->forTenant($this->tenant)->withRole($role)->create();
         $this->actingAs($user)->get('/cortes')->assertForbidden();
+        $this->actingAs($user)->get("/cortes/{$settlement->id}")->assertForbidden();
+    }
+
+    // Transportista y chofer entran a su portal (COR-04), pero un borrador no lo ven.
+    foreach ([DefaultRole::Carrier, DefaultRole::Driver] as $role) {
+        $user = User::factory()->forTenant($this->tenant)->withRole($role)->create();
+        $this->actingAs($user)->get('/cortes')->assertOk()->assertDontSee('C-0001');
         $this->actingAs($user)->get("/cortes/{$settlement->id}")->assertForbidden();
     }
 
