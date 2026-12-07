@@ -78,6 +78,18 @@ function generateCarrierSettlement(?int $carrierId = null): Settlement
 }
 
 /**
+ * Administrador del cliente de prueba, con 2FA activo (se le exige al rol).
+ */
+function settlementAdmin(): User
+{
+    return User::factory()->forTenant(test()->tenant)->withRole(DefaultRole::Admin)->create([
+        'two_factor_secret' => encrypt('SECRETO'),
+        'two_factor_recovery_codes' => encrypt(json_encode(['codigo-1'])),
+        'two_factor_confirmed_at' => now(),
+    ]);
+}
+
+/**
  * Vuelve a leer el corte dentro del cliente de prueba.
  */
 function reloadSettlement(Settlement $settlement): Settlement
@@ -279,7 +291,7 @@ it('descarta un borrador, libera sus acarreos y ya no deja cambiarlo', function 
 it('bloquea correcciones a un acarreo que está en un corte', function (): void {
     $haul = settlementHaul();
     generateCarrierSettlement();
-    $admin = User::factory()->forTenant($this->tenant)->withRole(DefaultRole::Admin)->create();
+    $admin = settlementAdmin();
 
     $this->actingAs($admin)
         ->post("/acarreos/{$haul->id}/rechazar", ['reason' => 'Prueba'])
@@ -330,7 +342,7 @@ it('deja ver cortes al gerente pero no generarlos, y los niega a los demás role
         $this->actingAs($user)->get("/cortes/{$settlement->id}")->assertForbidden();
     }
 
-    $admin = User::factory()->forTenant($this->tenant)->withRole(DefaultRole::Admin)->create();
+    $admin = settlementAdmin();
     $this->actingAs($admin)->get('/cortes/generar')->assertOk();
 });
 
