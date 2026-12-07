@@ -32,11 +32,11 @@ final class Decimal
         $scaled = (int) $match[2] * (10 ** $scale) + (int) ($kept === '' ? '0' : $kept);
 
         // Redondeo medio hacia arriba con el primer dígito que se descarta.
-        if (strlen($digits) > $scale && (int) $digits[$scale] >= 5) {
+        if (strlen($digits) > $scale && (int) substr($digits, $scale, 1) >= 5) {
             $scaled++;
         }
 
-        return ($match[1] ?? '') === '-' ? -$scaled : $scaled;
+        return $match[1] === '-' ? -$scaled : $scaled;
     }
 
     /**
