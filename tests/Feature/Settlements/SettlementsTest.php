@@ -263,11 +263,11 @@ it('descarta un borrador, libera sus acarreos y ya no deja cambiarlo', function 
     $settlement = generateCarrierSettlement();
 
     $this->actingAs($this->finance)
-        ->post("/cortes/{$settlement->id}/descartar", [])
+        ->post("/cortes/{$settlement->id}/cancelar", [])
         ->assertSessionHasErrors('reason');
 
     $this->actingAs($this->finance)
-        ->post("/cortes/{$settlement->id}/descartar", ['reason' => 'Faltaban acarreos por validar'])
+        ->post("/cortes/{$settlement->id}/cancelar", ['reason' => 'Faltaban acarreos por validar'])
         ->assertRedirect("/cortes/{$settlement->id}");
 
     $settlement = reloadSettlement($settlement);
@@ -326,14 +326,14 @@ it('deja ver cortes al gerente pero no generarlos, y los niega a los demás role
 
     $manager = User::factory()->forTenant($this->tenant)->withRole(DefaultRole::OperationsManager)->create();
     $this->actingAs($manager)->get('/cortes')->assertOk()->assertSee('C-0001');
-    $this->actingAs($manager)->get("/cortes/{$settlement->id}")->assertOk()->assertDontSee('Descartar borrador');
+    $this->actingAs($manager)->get("/cortes/{$settlement->id}")->assertOk()->assertDontSee('Descartar corte');
     $this->actingAs($manager)->get('/cortes/generar')->assertForbidden();
     $this->actingAs($manager)->post('/cortes', settlementForm())->assertForbidden();
     $this->actingAs($manager)
         ->post("/cortes/{$settlement->id}/descuentos", ['concept' => 'Anticipo', 'amount' => '10'])
         ->assertForbidden();
     $this->actingAs($manager)
-        ->post("/cortes/{$settlement->id}/descartar", ['reason' => 'x'])
+        ->post("/cortes/{$settlement->id}/cancelar", ['reason' => 'x'])
         ->assertForbidden();
 
     foreach ([DefaultRole::Resident, DefaultRole::Checker, DefaultRole::Carrier, DefaultRole::Driver, DefaultRole::Viewer] as $role) {
@@ -371,7 +371,7 @@ it('da 404 con cortes y descuentos de otro cliente', function (): void {
 
     $this->actingAs($this->finance)->get("/cortes/{$foreign->id}")->assertNotFound();
     $this->actingAs($this->finance)
-        ->post("/cortes/{$foreign->id}/descartar", ['reason' => 'x'])
+        ->post("/cortes/{$foreign->id}/cancelar", ['reason' => 'x'])
         ->assertNotFound();
     $this->actingAs($this->finance)
         ->post("/cortes/{$foreign->id}/descuentos", ['concept' => 'x', 'amount' => '1'])

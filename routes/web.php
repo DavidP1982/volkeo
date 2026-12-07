@@ -73,12 +73,17 @@ Route::middleware('auth')->group(function (): void {
             ->parameters(['tarifas' => 'rate'])
             ->names('rates');
 
-        // Cortes (COR-02): no se borran; un borrador se descarta y libera sus acarreos.
+        // Cortes (COR-02, COR-03): no se borran; se cancelan y liberan sus acarreos.
         Route::get('/cortes', [SettlementController::class, 'index'])->name('settlements.index');
         Route::get('/cortes/generar', [SettlementController::class, 'create'])->name('settlements.create');
         Route::post('/cortes', [SettlementController::class, 'store'])->middleware('throttle:20,1')->name('settlements.store');
         Route::get('/cortes/{settlement}', [SettlementController::class, 'show'])->whereNumber('settlement')->name('settlements.show');
-        Route::post('/cortes/{settlement}/descartar', [SettlementController::class, 'discard'])->whereNumber('settlement')->name('settlements.discard');
+        Route::post('/cortes/{settlement}/revisar', [SettlementController::class, 'review'])->whereNumber('settlement')->name('settlements.review');
+        Route::post('/cortes/{settlement}/reabrir', [SettlementController::class, 'reopen'])->whereNumber('settlement')->name('settlements.reopen');
+        Route::post('/cortes/{settlement}/autorizar', [SettlementController::class, 'approve'])
+            ->whereNumber('settlement')->middleware('throttle:10,1')->name('settlements.approve');
+        Route::post('/cortes/{settlement}/pagar', [SettlementController::class, 'markPaid'])->whereNumber('settlement')->name('settlements.pay');
+        Route::post('/cortes/{settlement}/cancelar', [SettlementController::class, 'cancel'])->whereNumber('settlement')->name('settlements.cancel');
         Route::post('/cortes/{settlement}/descuentos', [SettlementController::class, 'storeDeduction'])->whereNumber('settlement')->name('settlements.deductions.store');
         Route::delete('/cortes/{settlement}/descuentos/{deduction}', [SettlementController::class, 'destroyDeduction'])
             ->whereNumber(['settlement', 'deduction'])->scopeBindings()->name('settlements.deductions.destroy');

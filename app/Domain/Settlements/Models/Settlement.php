@@ -38,6 +38,13 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string $net_amount
  * @property string|null $notes
  * @property int $generated_by
+ * @property int|null $reviewed_by
+ * @property CarbonImmutable|null $reviewed_at
+ * @property int|null $authorized_by
+ * @property CarbonImmutable|null $authorized_at
+ * @property int|null $paid_by
+ * @property CarbonImmutable|null $paid_at
+ * @property string|null $payment_reference
  * @property int|null $cancelled_by
  * @property CarbonImmutable|null $cancelled_at
  * @property string|null $cancel_reason
@@ -46,6 +53,10 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property-read Carrier|null $carrier
  * @property-read Driver|null $driver
  * @property-read User $generator
+ * @property-read User|null $reviewer
+ * @property-read User|null $authorizer
+ * @property-read User|null $payer
+ * @property-read User|null $canceller
  * @property-read Collection<int, SettlementLine> $lines
  * @property-read Collection<int, SettlementDeduction> $deductions
  */
@@ -76,11 +87,20 @@ class Settlement extends Model
     }
 
     /**
-     * Indica si aún se puede cambiar (descuentos, descartar).
+     * Indica si aún admite descuentos.
      */
     public function isDraft(): bool
     {
         return $this->status === SettlementStatus::Draft;
+    }
+
+    /**
+     * Indica si todavía se puede cancelar: borrador, revisado o autorizado.
+     * Un corte pagado es definitivo.
+     */
+    public function isCancellable(): bool
+    {
+        return in_array($this->status, [SettlementStatus::Draft, SettlementStatus::Reviewed, SettlementStatus::Authorized], true);
     }
 
     /**
@@ -126,6 +146,46 @@ class Settlement extends Model
     }
 
     /**
+     * Quién lo marcó como revisado.
+     *
+     * @return BelongsTo<User, $this>
+     */
+    public function reviewer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'reviewed_by');
+    }
+
+    /**
+     * Quién lo autorizó.
+     *
+     * @return BelongsTo<User, $this>
+     */
+    public function authorizer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'authorized_by');
+    }
+
+    /**
+     * Quién lo marcó como pagado.
+     *
+     * @return BelongsTo<User, $this>
+     */
+    public function payer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'paid_by');
+    }
+
+    /**
+     * Quién lo canceló o descartó.
+     *
+     * @return BelongsTo<User, $this>
+     */
+    public function canceller(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'cancelled_by');
+    }
+
+    /**
      * @return HasMany<SettlementLine, $this>
      */
     public function lines(): HasMany
@@ -162,6 +222,9 @@ class Settlement extends Model
             'driver_id' => 'integer',
             'trips' => 'integer',
             'generated_by' => 'integer',
+            'reviewed_by' => 'integer',
+            'authorized_by' => 'integer',
+            'paid_by' => 'integer',
             'cancelled_by' => 'integer',
             'status' => SettlementStatus::class,
             'period_from' => 'immutable_date',
@@ -170,6 +233,9 @@ class Settlement extends Model
             'gross_amount' => 'decimal:2',
             'deductions_amount' => 'decimal:2',
             'net_amount' => 'decimal:2',
+            'reviewed_at' => 'immutable_datetime',
+            'authorized_at' => 'immutable_datetime',
+            'paid_at' => 'immutable_datetime',
             'cancelled_at' => 'immutable_datetime',
         ];
     }
