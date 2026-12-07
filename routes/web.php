@@ -18,6 +18,7 @@ use App\Http\Controllers\Web\InvitationController;
 use App\Http\Controllers\Web\PanelController;
 use App\Http\Controllers\Web\SecurityController;
 use App\Http\Controllers\Web\Settlements\RateController;
+use App\Http\Controllers\Web\Settlements\SettlementController;
 use App\Http\Controllers\Web\UserController;
 use App\Http\Middleware\EnsureTwoFactorIsEnabled;
 use Illuminate\Support\Facades\Route;
@@ -71,6 +72,16 @@ Route::middleware('auth')->group(function (): void {
             ->except(['show', 'destroy'])
             ->parameters(['tarifas' => 'rate'])
             ->names('rates');
+
+        // Cortes (COR-02): no se borran; un borrador se descarta y libera sus acarreos.
+        Route::get('/cortes', [SettlementController::class, 'index'])->name('settlements.index');
+        Route::get('/cortes/generar', [SettlementController::class, 'create'])->name('settlements.create');
+        Route::post('/cortes', [SettlementController::class, 'store'])->middleware('throttle:20,1')->name('settlements.store');
+        Route::get('/cortes/{settlement}', [SettlementController::class, 'show'])->whereNumber('settlement')->name('settlements.show');
+        Route::post('/cortes/{settlement}/descartar', [SettlementController::class, 'discard'])->whereNumber('settlement')->name('settlements.discard');
+        Route::post('/cortes/{settlement}/descuentos', [SettlementController::class, 'storeDeduction'])->whereNumber('settlement')->name('settlements.deductions.store');
+        Route::delete('/cortes/{settlement}/descuentos/{deduction}', [SettlementController::class, 'destroyDeduction'])
+            ->whereNumber(['settlement', 'deduction'])->scopeBindings()->name('settlements.deductions.destroy');
 
         // Catálogos (CAT-01, 03, 04, 05, 06, 07, 08) y dispositivos (CAP-05). Los registros no se borran: se desactivan.
         Route::prefix('catalogos')->name('catalogs.')->group(function (): void {

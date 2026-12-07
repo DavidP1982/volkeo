@@ -32,6 +32,9 @@
                 @can('viewAny', \App\Domain\Settlements\Models\Rate::class)
                     <a href="{{ route('rates.index') }}" @class(['hover:text-brand', 'text-brand' => request()->routeIs('rates.*')])>Tarifas</a>
                 @endcan
+                @can('viewAny', \App\Domain\Settlements\Models\Settlement::class)
+                    <a href="{{ route('settlements.index') }}" @class(['hover:text-brand', 'text-brand' => request()->routeIs('settlements.*')])>Cortes</a>
+                @endcan
                 @can('viewAny', \App\Models\User::class)
                     <a href="{{ route('users.index') }}" @class(['hover:text-brand', 'text-brand' => request()->routeIs('users.*')])>Usuarios</a>
                 @endcan

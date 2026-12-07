@@ -10,7 +10,11 @@
         <x-hauls.status :status="$haul->status" />
         <x-hauls.flags :flags="$haul->flags" />
         @if ($haul->settlement_id)
-            <span class="rounded-full bg-ink px-2 py-0.5 text-xs font-semibold text-white">En corte</span>
+            @can('viewAny', App\Domain\Settlements\Models\Settlement::class)
+                <a href="{{ route('settlements.show', $haul->settlement_id) }}" class="rounded-full bg-ink px-2 py-0.5 text-xs font-semibold text-white hover:underline">En corte</a>
+            @else
+                <span class="rounded-full bg-ink px-2 py-0.5 text-xs font-semibold text-white">En corte</span>
+            @endcan
         @endif
     </div>
 
