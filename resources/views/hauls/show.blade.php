@@ -28,6 +28,24 @@
                 <div><dt class="text-ink-soft">Material</dt><dd class="font-semibold">{{ $haul->material?->name ?? '—' }}</dd></div>
                 <div><dt class="text-ink-soft">Llenado</dt><dd class="font-semibold">{{ $haul->fill_percentage }} %</dd></div>
                 <div><dt class="text-ink-soft">Volumen</dt><dd class="text-lg font-extrabold">{{ $haul->volume ?? '—' }} m³</dd></div>
+                @if ($canSeeRates)
+                    <div><dt class="text-ink-soft">Tarifa</dt><dd class="font-semibold">
+                        @if ($quote)
+                            ${{ number_format((float) $quote->rate->price, 2) }} / {{ $quote->rate->unit->short() }}
+                        @else
+                            <span class="text-warn">Sin tarifa</span>
+                        @endif
+                    </dd></div>
+                    <div><dt class="text-ink-soft">Importe estimado</dt><dd class="text-lg font-extrabold">
+                        @if ($quote?->amount !== null)
+                            ${{ number_format((float) $quote->amount, 2) }}
+                        @elseif ($quote)
+                            <span class="text-sm font-semibold text-warn">{{ $quote->problem }}</span>
+                        @else
+                            —
+                        @endif
+                    </dd></div>
+                @endif
                 <div><dt class="text-ink-soft">Capacidad al registrar</dt><dd class="font-semibold">{{ $haul->capacity ?? '—' }} m³</dd></div>
                 <div><dt class="text-ink-soft">Sitio</dt><dd class="font-semibold">{{ $haul->site->name }}</dd></div>
                 <div><dt class="text-ink-soft">Ruta</dt><dd class="font-semibold">{{ $haul->route?->label() ?? '—' }}</dd></div>

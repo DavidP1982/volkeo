@@ -21,6 +21,8 @@ use App\Domain\Hauls\Exceptions\TooManyRowsException;
 use App\Domain\Hauls\Models\Haul;
 use App\Domain\Hauls\Support\HaulQuery;
 use App\Domain\Hauls\Support\HaulVisibility;
+use App\Domain\Settlements\Models\Rate;
+use App\Domain\Settlements\Support\RateResolver;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Hauls\BulkValidateRequest;
 use App\Http\Requests\Hauls\CorrectHaulRequest;
@@ -29,6 +31,7 @@ use App\Http\Requests\Hauls\ReviewHaulRequest;
 use App\Models\User;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
@@ -69,14 +72,19 @@ final class HaulController extends Controller
         ]);
     }
 
-    public function show(Haul $haul): View
+    public function show(Request $request, Haul $haul, RateResolver $rates): View
     {
         Gate::authorize('view', $haul);
 
         $haul->load('site', 'route.origin', 'route.destination', 'truck', 'carrier', 'driver', 'material', 'device', 'user', 'photos', 'events.user');
 
+        // Tarifa e importe estimado (COR-01), solo para quien ve tarifas.
+        $canSeeRates = $this->actor($request)->can('viewAny', Rate::class);
+
         return view('hauls.show', [
             'haul' => $haul,
+            'canSeeRates' => $canSeeRates,
+            'quote' => $canSeeRates ? $rates->quote($haul) : null,
             'timezone' => $this->timezone(),
             'trucks' => Truck::query()->where(fn ($q) => $q->where('is_active', true)->orWhere('id', $haul->truck_id))->orderBy('economic_number')->pluck('economic_number', 'id')->all(),
             'materials' => Material::query()->where(fn ($q) => $q->where('is_active', true)->orWhere('id', $haul->material_id))->orderBy('name')->pluck('name', 'id')->all(),
