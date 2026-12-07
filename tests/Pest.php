@@ -32,6 +32,16 @@ function inTenant(App\Domain\Tenants\Models\Tenant $tenant, Closure $callback): 
 }
 
 /**
+ * Asigna sitios a un usuario (ROL-03), como lo hace la pantalla de usuarios.
+ */
+function assignSites(App\Models\User $user, App\Domain\Catalogs\Models\Site|int ...$sites): void
+{
+    $ids = array_map(fn (App\Domain\Catalogs\Models\Site|int $site): int => is_int($site) ? $site : $site->id, $sites);
+
+    $user->sites()->syncWithPivotValues($ids, ['tenant_id' => $user->tenant_id]);
+}
+
+/**
  * Envía una petición a la API de dispositivos firmada como lo haría el
  * dispositivo (ver docs/dispositivos.md).
  *

@@ -11,12 +11,14 @@ use App\Domain\Identity\Authorization\DefaultRole;
 use App\Models\User;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Qué acarreos ve cada usuario dentro de su cliente (matriz de la fase 0).
  *
- * - Administrador, gerente, residente, finanzas y consulta: todos.
- *   (Limitar residente y consulta a sus sitios llega con la asignación de sitios.)
+ * - Administrador, gerente y finanzas: todos.
+ * - Residente y consulta: los de sus sitios asignados (ROL-03). Sin sitios
+ *   asignados no ven ninguno: el alcance falla cerrado.
  * - Transportista: los de su transportista (carriers.user_id).
  * - Chofer: los suyos (drivers.user_id).
  * - Checador: los que capturó hoy.
@@ -27,9 +29,11 @@ use Illuminate\Database\Eloquent\Builder;
 final class HaulVisibility
 {
     private const array FULL_ACCESS = [
-        DefaultRole::Admin, DefaultRole::OperationsManager, DefaultRole::Resident,
-        DefaultRole::Finance, DefaultRole::Viewer,
+        DefaultRole::Admin, DefaultRole::OperationsManager, DefaultRole::Finance,
     ];
+
+    /** Roles que ven los acarreos de sus sitios asignados. */
+    public const array SITE_SCOPED = [DefaultRole::Resident, DefaultRole::Viewer];
 
     /**
      * Indica si el usuario ve todos los acarreos de su cliente.
@@ -39,6 +43,39 @@ final class HaulVisibility
         $roles = $user->getRoleNames()->all();
 
         foreach (self::FULL_ACCESS as $role) {
+            if (in_array($role->value, $roles, true)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Sitios que el usuario puede elegir en los filtros: nulo si ve todos.
+     *
+     * Residente y consulta ven sus sitios asignados; los demás roles limitados
+     * (transportista, chofer, checador) no se filtran por sitio, así que se les
+     * ofrecen todos los del cliente.
+     *
+     * @return list<int>|null
+     */
+    public static function siteIds(User $user): ?array
+    {
+        if (self::seesAll($user) || ! self::isSiteScoped($user->getRoleNames()->all())) {
+            return null;
+        }
+
+        return DB::table('site_user')->where('user_id', $user->id)->pluck('site_id')
+            ->map(fn (mixed $id): int => (int) $id)->values()->all();
+    }
+
+    /**
+     * @param  array<int, string>  $roles
+     */
+    private static function isSiteScoped(array $roles): bool
+    {
+        foreach (self::SITE_SCOPED as $role) {
             if (in_array($role->value, $roles, true)) {
                 return true;
             }
@@ -64,6 +101,10 @@ final class HaulVisibility
 
         return $query->where(function (Builder $scoped) use ($user, $roles, $timezone): void {
             $scoped->whereRaw('1 = 0');
+
+            if (self::isSiteScoped($roles)) {
+                $scoped->orWhereIn('site_id', DB::table('site_user')->where('user_id', $user->id)->select('site_id'));
+            }
 
             if (in_array(DefaultRole::Carrier->value, $roles, true)) {
                 $scoped->orWhereIn('carrier_id', Carrier::query()->where('user_id', $user->id)->select('id'));

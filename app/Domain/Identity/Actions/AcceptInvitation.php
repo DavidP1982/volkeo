@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Domain\Identity\Actions;
 
+use App\Domain\Catalogs\Models\Site;
 use App\Domain\Identity\Models\UserInvitation;
 use App\Models\User;
 use App\Support\Audit\AuditLogger;
+use App\Support\Tenancy\TenantContext;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use LogicException;
@@ -19,7 +21,10 @@ use LogicException;
  */
 final class AcceptInvitation
 {
-    public function __construct(private readonly AuditLogger $audit) {}
+    public function __construct(
+        private readonly AuditLogger $audit,
+        private readonly TenantContext $context,
+    ) {}
 
     /**
      * @param  UserInvitation  $invitation  Invitación vigente (no vencida ni usada).
@@ -44,6 +49,7 @@ final class AcceptInvitation
             $user->save();
 
             $user->assignTenantRole($invitation->role);
+            $this->assignSites($user, $invitation);
 
             $invitation->accepted_at = now()->toImmutable();
             $invitation->save();
@@ -52,5 +58,24 @@ final class AcceptInvitation
 
             return $user;
         });
+    }
+
+    /**
+     * Asigna los sitios de la invitación que sigan existiendo en el cliente (ROL-03).
+     */
+    private function assignSites(User $user, UserInvitation $invitation): void
+    {
+        $requested = $invitation->site_ids ?? [];
+
+        if ($requested === []) {
+            return;
+        }
+
+        $ids = $this->context->run(
+            $invitation->tenant,
+            fn () => Site::query()->whereIn('id', $requested)->pluck('id')->all(),
+        );
+
+        $user->sites()->attach($ids, ['tenant_id' => $invitation->tenant_id]);
     }
 }

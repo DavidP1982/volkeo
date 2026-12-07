@@ -17,6 +17,7 @@ use App\Http\Controllers\Web\Hauls\HaulController;
 use App\Http\Controllers\Web\InvitationController;
 use App\Http\Controllers\Web\PanelController;
 use App\Http\Controllers\Web\SecurityController;
+use App\Http\Controllers\Web\UserController;
 use App\Http\Middleware\EnsureTwoFactorIsEnabled;
 use Illuminate\Support\Facades\Route;
 
@@ -42,6 +43,17 @@ Route::middleware('auth')->group(function (): void {
     Route::middleware(EnsureTwoFactorIsEnabled::class)->group(function (): void {
         Route::get('/panel', PanelController::class)->name('panel');
         Route::get('/panel/bitacora', [AuditLogController::class, 'index'])->name('audit.index');
+
+        // Usuarios (ACC-05, ROL-03): invitaciones, roles y sitios asignados.
+        Route::get('/usuarios', [UserController::class, 'index'])->name('users.index');
+        Route::get('/usuarios/invitar', [UserController::class, 'create'])->name('users.create');
+        Route::post('/usuarios/invitar', [UserController::class, 'store'])->middleware('throttle:20,1')->name('users.store');
+        Route::get('/usuarios/{member}/editar', [UserController::class, 'edit'])->whereNumber('member')->name('users.edit');
+        Route::put('/usuarios/{member}', [UserController::class, 'update'])->whereNumber('member')->name('users.update');
+        Route::post('/usuarios/invitaciones/{invitation}/reenviar', [UserController::class, 'resendInvitation'])
+            ->whereNumber('invitation')->middleware('throttle:20,1')->name('users.invitations.resend');
+        Route::post('/usuarios/invitaciones/{invitation}/cancelar', [UserController::class, 'cancelInvitation'])
+            ->whereNumber('invitation')->name('users.invitations.cancel');
 
         // Acarreos (ACA-01, 02, 03, 04): nunca se borran; se validan, rechazan o corrigen con motivo.
         Route::get('/acarreos', [HaulController::class, 'index'])->name('hauls.index');

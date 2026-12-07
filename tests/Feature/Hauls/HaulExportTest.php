@@ -36,6 +36,8 @@ beforeEach(function (): void {
         return $base;
     });
 
+    assignSites($this->resident, $this->base['site_id']);
+
     inTenant(Tenant::factory()->create(), fn () => Haul::factory()->create(['occurred_at' => now()->subHour()]));
 });
 
