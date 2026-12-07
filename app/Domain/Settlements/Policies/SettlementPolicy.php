@@ -6,16 +6,21 @@ namespace App\Domain\Settlements\Policies;
 
 use App\Domain\Hauls\Support\HaulVisibility;
 use App\Domain\Identity\Authorization\Permission;
+use App\Domain\Settlements\Enums\SettlementStatus;
 use App\Domain\Settlements\Models\Settlement;
 use App\Models\User;
 
 /**
- * Permisos de los cortes (COR-02, matriz de la fase 0).
+ * Permisos de los cortes (COR-02, COR-03; matriz de la fase 0).
  *
- * Ver: administrador, finanzas y gerente de operaciones. El transportista y el
- * chofer verán solo los suyos en su portal (COR-04); mientras no estén ligados
- * a su transportista o chofer, no ven ninguno (falla cerrado).
- * Generar y cambiar un borrador: administrador y finanzas.
+ * - Ver: administrador, finanzas y gerente de operaciones. El transportista y
+ *   el chofer verán solo los suyos en su portal (COR-04); mientras no estén
+ *   ligados a su transportista o chofer, no ven ninguno (falla cerrado).
+ * - Generar, descuentos, revisar, regresar a borrador y descartar: quien
+ *   genera cortes (administrador y finanzas).
+ * - Autorizar y cancelar un corte autorizado: solo administrador. La regla de
+ *   que quien generó no autoriza vive en AuthorizeSettlement.
+ * - Marcar pagado: administrador y finanzas.
  */
 final class SettlementPolicy
 {
@@ -35,10 +40,44 @@ final class SettlementPolicy
     }
 
     /**
-     * Descuentos y descartar: solo en borrador.
+     * Agregar o quitar descuentos: solo en borrador.
      */
     public function update(User $user, Settlement $settlement): bool
     {
         return $this->create($user) && $settlement->isDraft();
+    }
+
+    public function review(User $user, Settlement $settlement): bool
+    {
+        return $this->create($user) && $settlement->isDraft();
+    }
+
+    public function reopen(User $user, Settlement $settlement): bool
+    {
+        return $this->create($user) && $settlement->status === SettlementStatus::Reviewed;
+    }
+
+    public function approve(User $user, Settlement $settlement): bool
+    {
+        return $user->can(Permission::SettlementsAuthorize->value)
+            && $settlement->status === SettlementStatus::Reviewed;
+    }
+
+    public function markPaid(User $user, Settlement $settlement): bool
+    {
+        return $user->can(Permission::SettlementsMarkPaid->value)
+            && $settlement->status === SettlementStatus::Authorized;
+    }
+
+    /**
+     * Borrador o revisado: quien genera. Autorizado: solo quien autoriza.
+     */
+    public function cancel(User $user, Settlement $settlement): bool
+    {
+        return match ($settlement->status) {
+            SettlementStatus::Draft, SettlementStatus::Reviewed => $this->create($user),
+            SettlementStatus::Authorized => $user->can(Permission::SettlementsAuthorize->value),
+            default => false,
+        };
     }
 }

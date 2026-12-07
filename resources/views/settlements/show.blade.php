@@ -19,8 +19,10 @@
         <p class="mb-4 rounded-lg bg-warn/15 px-4 py-3 text-sm">Hay {{ $pendingInPeriod }} acarreo(s) de este periodo por validar que no entraron al corte. Si deben pagarse, valídalos, descarta este borrador y genéralo de nuevo.</p>
     @endif
     @if ($settlement->status === App\Domain\Settlements\Enums\SettlementStatus::Cancelled)
-        <p class="mb-4 rounded-lg bg-danger/10 px-4 py-3 text-sm text-danger">Descartado el {{ $settlement->cancelled_at?->timezone($timezone)->format('d/m/Y H:i') }}: {{ $settlement->cancel_reason }}. Sus acarreos quedaron libres para otro corte.</p>
+        <p class="mb-4 rounded-lg bg-danger/10 px-4 py-3 text-sm text-danger">Cancelado el {{ $settlement->cancelled_at?->timezone($timezone)->format('d/m/Y H:i') }}: {{ $settlement->cancel_reason }}. Sus acarreos quedaron libres para otro corte.</p>
     @endif
+
+    @include('settlements._workflow')
 
     <div class="grid gap-6 lg:grid-cols-3">
         <section class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-line lg:col-span-2">
@@ -96,15 +98,4 @@
         </x-catalogs.table>
     </section>
 
-    @if ($canEdit)
-        <details class="mt-6 max-w-2xl rounded-2xl bg-white p-6 shadow-sm ring-1 ring-line" @if ($errors->has('reason')) open @endif>
-            <summary class="cursor-pointer font-semibold text-danger">Descartar borrador</summary>
-            <p class="mt-3 text-sm text-ink-soft">El corte queda cancelado en la bitácora y sus acarreos quedan libres para generar otro.</p>
-            <form method="POST" action="{{ route('settlements.discard', $settlement) }}" class="mt-4">
-                @csrf
-                <x-field name="reason" label="Motivo" :value="old('reason')" maxlength="255" required />
-                <button type="submit" class="rounded-lg bg-danger px-4 py-2.5 font-semibold text-white">Descartar corte</button>
-            </form>
-        </details>
-    @endif
 </x-layouts.app>
