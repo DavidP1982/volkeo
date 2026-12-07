@@ -11,6 +11,8 @@ use App\Domain\Hauls\Enums\HaulStatus;
 use App\Domain\Hauls\Models\Haul;
 use App\Domain\Hauls\Models\HaulEvent;
 use App\Domain\Identity\Authorization\DefaultRole;
+use App\Domain\Settlements\Enums\SettlementStatus;
+use App\Domain\Settlements\Models\Settlement;
 use App\Domain\Tenants\Models\Tenant;
 use App\Models\User;
 
@@ -114,7 +116,18 @@ it('corrige camión y llenado, recalcula el volumen y guarda antes y después', 
 });
 
 it('no modifica un acarreo que ya está en un corte', function (): void {
-    $haul = makeHaul(['settlement_id' => 99]);
+    $settlement = inTenant($this->tenant, fn () => Settlement::query()->create([
+        'number' => 1,
+        'period_from' => '2026-12-01',
+        'period_to' => '2026-12-07',
+        'status' => SettlementStatus::Draft,
+        'trips' => 1,
+        'volume' => '14.000',
+        'gross_amount' => '100.00',
+        'net_amount' => '100.00',
+        'generated_by' => $this->resident->id,
+    ]));
+    $haul = makeHaul(['settlement_id' => $settlement->id]);
 
     $this->actingAs($this->resident)->post("/acarreos/{$haul->id}/validar")->assertForbidden();
     $this->actingAs($this->resident)->post("/acarreos/{$haul->id}/rechazar", ['reason' => 'No aplica'])->assertForbidden();

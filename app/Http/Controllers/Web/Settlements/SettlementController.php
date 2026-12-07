@@ -1,0 +1,162 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Web\Settlements;
+
+use App\Domain\Catalogs\Models\Carrier;
+use App\Domain\Catalogs\Models\Driver;
+use App\Domain\Hauls\Enums\HaulStatus;
+use App\Domain\Hauls\Models\Haul;
+use App\Domain\Settlements\Actions\AddSettlementDeduction;
+use App\Domain\Settlements\Actions\DiscardSettlement;
+use App\Domain\Settlements\Actions\GenerateSettlement;
+use App\Domain\Settlements\Actions\RemoveSettlementDeduction;
+use App\Domain\Settlements\Enums\SettlementStatus;
+use App\Domain\Settlements\Models\Settlement;
+use App\Domain\Settlements\Models\SettlementDeduction;
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Settlements\GenerateSettlementRequest;
+use App\Http\Requests\Settlements\SettlementDeductionRequest;
+use App\Support\Tenancy\TenantContext;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\View\View;
+
+/**
+ * Pantallas de cortes (COR-02): lista, generar, detalle, descuentos y descartar.
+ *
+ * Solo orquesta: los cálculos y reglas están en las Actions de Settlements.
+ */
+final class SettlementController extends Controller
+{
+    /**
+     * Lista de cortes, los más recientes arriba; filtro opcional por estatus.
+     */
+    public function index(Request $request): View
+    {
+        Gate::authorize('viewAny', Settlement::class);
+
+        $status = SettlementStatus::tryFrom($request->string('estatus')->toString());
+
+        $settlements = Settlement::query()
+            ->with('carrier', 'driver')
+            ->when($status !== null, fn ($query) => $query->where('status', $status))
+            ->orderByDesc('number')
+            ->paginate(50)
+            ->withQueryString();
+
+        return view('settlements.index', [
+            'settlements' => $settlements,
+            'status' => $status,
+            'statuses' => SettlementStatus::cases(),
+        ]);
+    }
+
+    /**
+     * Formulario para generar un corte; por omisión, el mes en curso.
+     */
+    public function create(TenantContext $context): View
+    {
+        Gate::authorize('create', Settlement::class);
+
+        $today = now($context->get()->timezone ?? 'UTC');
+
+        return view('settlements.create', [
+            'carriers' => Carrier::query()->where('is_active', true)->orderBy('name')->pluck('name', 'id')->all(),
+            'drivers' => Driver::query()->where('is_active', true)->orderBy('name')->pluck('name', 'id')->all(),
+            'from' => $today->startOfMonth()->toDateString(),
+            'to' => $today->toDateString(),
+        ]);
+    }
+
+    public function store(GenerateSettlementRequest $request, GenerateSettlement $generate): RedirectResponse
+    {
+        $byCarrier = $request->validated('payee') === 'carrier';
+
+        $settlement = $generate->handle(
+            $this->actor($request),
+            $byCarrier ? (int) $request->validated('carrier_id') : null,
+            $byCarrier ? null : (int) $request->validated('driver_id'),
+            (string) $request->validated('period_from'),
+            (string) $request->validated('period_to'),
+            $request->filled('notes') ? (string) $request->validated('notes') : null,
+        );
+
+        return redirect()->route('settlements.show', $settlement)
+            ->with('status', "Corte {$settlement->folio()} generado en borrador con {$settlement->trips} acarreos.");
+    }
+
+    /**
+     * Detalle del corte con sus acarreos, descuentos y totales.
+     */
+    public function show(Settlement $settlement, TenantContext $context): View
+    {
+        Gate::authorize('view', $settlement);
+
+        $settlement->load([
+            'carrier', 'driver', 'generator', 'deductions.user',
+            'lines' => fn ($query) => $query->with('haul.truck', 'haul.material', 'haul.site', 'haul.route.origin', 'haul.route.destination')->orderBy('id'),
+        ]);
+
+        return view('settlements.show', [
+            'settlement' => $settlement,
+            'timezone' => $context->get()->timezone ?? 'UTC',
+            'pendingInPeriod' => $settlement->isDraft() ? $this->pendingInPeriod($settlement, $context) : 0,
+        ]);
+    }
+
+    public function storeDeduction(SettlementDeductionRequest $request, Settlement $settlement, AddSettlementDeduction $add): RedirectResponse
+    {
+        $add->handle($this->actor($request), $settlement, [
+            'concept' => (string) $request->validated('concept'),
+            'amount' => (string) $request->validated('amount'),
+        ]);
+
+        return redirect()->route('settlements.show', $settlement)->with('status', 'Descuento agregado.');
+    }
+
+    public function destroyDeduction(Request $request, Settlement $settlement, SettlementDeduction $deduction, RemoveSettlementDeduction $remove): RedirectResponse
+    {
+        Gate::authorize('update', $settlement);
+
+        $remove->handle($this->actor($request), $settlement, $deduction);
+
+        return redirect()->route('settlements.show', $settlement)->with('status', 'Descuento quitado.');
+    }
+
+    /**
+     * Descarta el borrador y libera sus acarreos.
+     */
+    public function discard(Request $request, Settlement $settlement, DiscardSettlement $discard): RedirectResponse
+    {
+        Gate::authorize('update', $settlement);
+
+        $data = $request->validate(
+            ['reason' => ['required', 'string', 'max:255']],
+            [],
+            ['reason' => 'el motivo'],
+        );
+
+        $discard->handle($this->actor($request), $settlement, (string) $data['reason']);
+
+        return redirect()->route('settlements.show', $settlement)->with('status', 'Corte descartado. Sus acarreos quedaron libres para otro corte.');
+    }
+
+    /**
+     * Acarreos del mismo transportista o chofer y periodo que siguen por
+     * validar: no entraron al corte y conviene avisarlo.
+     */
+    private function pendingInPeriod(Settlement $settlement, TenantContext $context): int
+    {
+        $timezone = $context->get()->timezone ?? 'UTC';
+
+        return Haul::query()
+            ->where('status', HaulStatus::Pending)
+            ->where($settlement->carrier_id !== null ? 'carrier_id' : 'driver_id', $settlement->carrier_id ?? $settlement->driver_id)
+            ->where('occurred_at', '>=', $settlement->period_from->shiftTimezone($timezone)->startOfDay()->utc())
+            ->where('occurred_at', '<', $settlement->period_to->shiftTimezone($timezone)->addDay()->startOfDay()->utc())
+            ->count();
+    }
+}
