@@ -36,6 +36,9 @@ class CfdiInvoice extends Model
 {
     use BelongsToTenant;
 
+    /** @var list<string> Solo lo que llega del pago; el resultado del timbrado se guarda con forceFill. */
+    protected $fillable = ['stripe_invoice_id', 'concept', 'total', 'currency', 'status', 'paid_at'];
+
     /**
      * Indica si se puede volver a intentar el timbrado.
      */
