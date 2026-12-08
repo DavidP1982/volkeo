@@ -50,6 +50,8 @@
         </div>
         <div class="h-1 bg-brand"></div>
     </header>
+    <x-trial-banner />
+
     <main class="mx-auto max-w-6xl px-6 py-8">
         {{ $slot }}
     </main>

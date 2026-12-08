@@ -1,4 +1,4 @@
-# Registro en línea y alta guiada (COM-01)
+# Registro en línea, prueba gratuita y alta guiada (COM-01, COM-02)
 
 ## Flujo
 
@@ -15,7 +15,14 @@ Los usuarios invitados (ACC-05) y los de la base de demostración ya tienen el c
 - `POST /registro`: 5 intentos por minuto por IP.
 - Reenviar la confirmación: 6 por minuto (Fortify).
 
+## Prueba gratuita (COM-02)
+
+- Dura `VOLKEO_TRIAL_DAYS` días (14) o `VOLKEO_TRIAL_HAULS` acarreos (300), lo que ocurra primero (`TrialStatus`). Un cliente en prueba sin fecha de fin (anterior a COM-01) solo tiene el tope de acarreos.
+- Mientras dura, todas las pantallas muestran cuánto queda.
+- Al terminar, `EnsureTrialAllowsCapture` responde **402** a la captura (celular y arco). El celular conserva los acarreos en su cola y los envía cuando el cliente contrate un plan. La configuración, las fotos de acarreos ya registrados, el panel, la validación, los cortes y las exportaciones siguen funcionando.
+- El tope se revisa por petición: un lote que empieza antes del tope puede pasarlo por unos acarreos.
+- Contratar un plan (status `active`) quita los límites. El cobro con Stripe es COM-03.
+
 ## Pendiente
 
-- Límite de la prueba por acarreos (`VOLKEO_TRIAL_HAULS`, 300) y qué pasa al vencer: COM-02.
 - Mientras el correo de pruebas use `onboarding@resend.dev`, Resend solo entrega al dueño de la cuenta; para registrar a otras personas hay que verificar el dominio (ver despliegue-pruebas.md).
