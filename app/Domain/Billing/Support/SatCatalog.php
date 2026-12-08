@@ -12,7 +12,9 @@ namespace App\Domain\Billing\Support;
 final class SatCatalog
 {
     /**
-     * @return array<string, string>
+     * Las claves son numéricas: PHP las guarda como enteros (601, 612...).
+     *
+     * @return array<int, string>
      */
     public static function fiscalRegimes(): array
     {

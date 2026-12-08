@@ -42,7 +42,7 @@ final class FiscalDataRequest extends FormRequest
             'legal_name' => ['required', 'string', 'max:254'],
             // Persona moral (12) o física (13): letras, fecha AAMMDD y homoclave.
             'rfc' => ['required', 'string', 'regex:/^[A-ZÑ&]{3,4}\d{6}[A-Z0-9]{3}$/u'],
-            'fiscal_regime' => ['required', 'string', Rule::in(array_keys(SatCatalog::fiscalRegimes()))],
+            'fiscal_regime' => ['required', 'string', Rule::in(array_map('strval', array_keys(SatCatalog::fiscalRegimes())))],
             'tax_zip_code' => ['required', 'string', 'regex:/^\d{5}$/'],
             'cfdi_use' => ['required', 'string', Rule::in(array_keys(SatCatalog::cfdiUses()))],
             'billing_email' => ['nullable', 'string', 'email', 'max:255'],
