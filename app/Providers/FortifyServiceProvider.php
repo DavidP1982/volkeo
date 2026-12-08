@@ -9,8 +9,10 @@ use App\Actions\Fortify\UpdateUserPassword;
 use App\Domain\Identity\Listeners\NotifyUserOfLockout;
 use App\Http\Responses\PasswordResetLinkFailedResponse;
 use Illuminate\Auth\Events\Lockout;
+use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
@@ -34,6 +36,15 @@ class FortifyServiceProvider extends ServiceProvider
         Fortify::resetPasswordView(fn (Request $request) => view('auth.reset-password', ['request' => $request]));
         Fortify::twoFactorChallengeView(fn () => view('auth.two-factor-challenge'));
         Fortify::confirmPasswordView(fn () => view('auth.confirm-password'));
+        Fortify::verifyEmailView(fn () => view('auth.verify-email'));
+
+        // Correo de confirmación en español (COM-01).
+        VerifyEmail::toMailUsing(fn (object $notifiable, string $url): MailMessage => (new MailMessage)
+            ->subject('Confirma tu correo en Volkeo')
+            ->greeting('¡Bienvenido a Volkeo!')
+            ->line('Confirma tu correo para empezar tu prueba gratuita.')
+            ->action('Confirmar mi correo', $url)
+            ->line('El enlace vence en 60 minutos. Si no creaste una cuenta, ignora este correo.'));
 
         // No revelar si un correo tiene cuenta al pedir recuperar contraseña.
         $this->app->bind(FailedPasswordResetLinkRequestResponse::class, PasswordResetLinkFailedResponse::class);

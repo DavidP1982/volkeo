@@ -6,6 +6,28 @@
 <x-layouts.app title="Panel">
     <h1 class="text-2xl font-extrabold">Hola, {{ auth()->user()->name }}</h1>
 
+    @if ($onboarding !== [])
+        <section class="mt-4 rounded-2xl bg-white p-6 shadow-sm ring-1 ring-line">
+            <h2 class="text-lg font-extrabold">Primeros pasos</h2>
+            <p class="mb-4 text-sm text-ink-soft">Lo mínimo para empezar a registrar y pagar acarreos.</p>
+            <ol class="space-y-3">
+                @foreach ($onboarding as $step)
+                    <li class="flex items-start gap-3">
+                        <span @class(['mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full text-sm font-bold', 'bg-ok text-white' => $step['done'], 'bg-surface ring-1 ring-line' => ! $step['done']])>{{ $step['done'] ? '✓' : $loop->iteration }}</span>
+                        <div>
+                            @if ($step['done'])
+                                <p class="font-semibold text-ink-soft line-through">{{ $step['label'] }}</p>
+                            @else
+                                <a href="{{ $step['route'] }}" class="font-semibold text-brand-ink hover:underline">{{ $step['label'] }}</a>
+                                <p class="text-sm text-ink-soft">{{ $step['help'] }}</p>
+                            @endif
+                        </div>
+                    </li>
+                @endforeach
+            </ol>
+        </section>
+    @endif
+
     @if ($summary === null)
         <p class="mt-2 text-ink-soft">Usa la app del checador para registrar acarreos.</p>
     @else
