@@ -7,6 +7,7 @@ use App\Http\Controllers\Device\V1\ConfigController;
 use App\Http\Controllers\Device\V1\HaulController;
 use App\Http\Controllers\Device\V1\HeartbeatController;
 use App\Http\Controllers\Device\V1\PairController;
+use App\Http\Middleware\EnsureTrialAllowsCapture;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -20,7 +21,7 @@ Route::prefix('device/v1')->name('device.v1.')->group(function (): void {
 
     // Arco o poste (CAP-04): multipart con campo d y foto; firma ts\nd\nsha256(foto).
     Route::post('arco', ArchController::class)
-        ->middleware(['device:arch', 'throttle:600,1'])
+        ->middleware(['device:arch', 'throttle:600,1', EnsureTrialAllowsCapture::class])
         ->name('arch');
 
     Route::middleware(['device', 'throttle:600,1'])->group(function (): void {
@@ -28,7 +29,8 @@ Route::prefix('device/v1')->name('device.v1.')->group(function (): void {
         Route::post('heartbeat', HeartbeatController::class)->name('heartbeat');
 
         // Acarreos (CAP-01, 02, 03): idempotentes por client_uuid.
-        Route::post('hauls', [HaulController::class, 'store'])->name('hauls.store');
+        // La prueba gratuita vencida detiene la captura (COM-02); las fotos de acarreos ya registrados sí pasan.
+        Route::post('hauls', [HaulController::class, 'store'])->middleware(EnsureTrialAllowsCapture::class)->name('hauls.store');
         Route::post('hauls/{clientUuid}/photo', [HaulController::class, 'photo'])
             ->whereUuid('clientUuid')
             ->name('hauls.photo');
