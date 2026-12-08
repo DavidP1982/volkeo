@@ -143,6 +143,10 @@ jobs:
           # Variable de GitHub (no secreta). "true" enciende el cobro con Stripe en modo
           # de prueba; las llaves viven en Secret Manager (deploy/staging/enable-stripe.sh).
           STRIPE_ENABLED: ${{ vars.STRIPE_ENABLED }}
+          # CFDI (COM-05): código postal de expedición del emisor (no secreto). Si existe,
+          # se timbra en el sandbox de Facturama; usuario y contraseña en Secret Manager
+          # (deploy/staging/enable-facturama.sh).
+          FACTURAMA_EXPEDITION_PLACE: ${{ vars.FACTURAMA_EXPEDITION_PLACE }}
         run: |
           PROJECT_ID="${{ env.GCP_PROJECT_ID }}"
           PROJECT_NUMBER="$(gcloud projects describe "$PROJECT_ID" --format='value(projectNumber)')"
@@ -167,6 +171,14 @@ jobs:
             [ -z "$MAIL_FROM" ] || echo "::warning::MAIL_FROM_ADDRESS no es un correo válido; los correos solo se registran."
             ENV_VARS="${ENV_VARS}|MAIL_MAILER=log"
             echo "Correo: apagado (solo se registra). Ver docs/despliegue-pruebas.md" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+          if [[ "$FACTURAMA_EXPEDITION_PLACE" =~ ^[0-9]{5}$ ]]; then
+            ENV_VARS="${ENV_VARS}|FACTURAMA_BASE_URL=https://apisandbox.facturama.mx|FACTURAMA_EXPEDITION_PLACE=${FACTURAMA_EXPEDITION_PLACE}"
+            SECRETS="${SECRETS},FACTURAMA_USER=volkeo-staging-facturama-user:latest,FACTURAMA_PASSWORD=volkeo-staging-facturama-password:latest"
+            echo "CFDI: sandbox de Facturama" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "CFDI: apagado (ver docs/cobro.md)" >> "$GITHUB_STEP_SUMMARY"
           fi
 
           if [ "$STRIPE_ENABLED" = "true" ]; then

@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Web\Billing;
 
 use App\Domain\Billing\Actions\ActivateTenant;
 use App\Domain\Billing\Actions\RecordCreditPurchase;
+use App\Domain\Billing\Actions\RecordPaidInvoice;
 use App\Domain\Tenants\Models\Tenant;
 use Laravel\Cashier\Http\Controllers\WebhookController;
 use Symfony\Component\HttpFoundation\Response;
@@ -14,8 +15,9 @@ use Symfony\Component\HttpFoundation\Response;
  * Avisos firmados de Stripe (COM-03).
  *
  * Cashier sincroniza la suscripción (alta, cambio, cancelación). Aquí se
- * agrega: terminar la prueba gratuita al contratar y sumar créditos cuando el
- * pago de un paquete se confirma, también los pagos diferidos como OXXO.
+ * agrega: terminar la prueba gratuita al contratar, sumar créditos cuando el
+ * pago de un paquete se confirma (también los pagos diferidos como OXXO) y
+ * registrar cada pago para su CFDI (COM-05).
  * La firma la exige VerifyStripeWebhook en la ruta.
  */
 final class StripeWebhookController extends WebhookController
@@ -46,6 +48,19 @@ final class StripeWebhookController extends WebhookController
         $this->activateIfPaying($payload);
 
         return $response;
+    }
+
+    /**
+     * Factura de Stripe pagada (plan o créditos): se registra para timbrar su CFDI.
+     *
+     * @param  array<string, mixed>  $payload
+     */
+    protected function handleInvoicePaymentSucceeded(array $payload): Response
+    {
+        // Primero el registro: lo que sigue en Cashier puede llamar a Stripe.
+        app(RecordPaidInvoice::class)->handle($this->object($payload));
+
+        return parent::handleInvoicePaymentSucceeded($payload);
     }
 
     /**

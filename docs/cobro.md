@@ -50,6 +50,33 @@ Las compras de créditos generan factura de Stripe (`invoice_creation`) para que
 
 Qué permite el portal se configura una vez en Stripe: *Settings → Billing → Customer portal*. Activa "Payment methods", "Invoice history" y, si se quiere, "Cancel subscriptions". Hazlo en modo de prueba y en modo real.
 
+## Factura CFDI de cada pago (COM-05)
+
+Cada pago confirmado por Stripe (`invoice.payment_succeeded`, del plan o de créditos) crea un CFDI 4.0 en `cfdi_invoices` y se timbra en **Facturama** (API Web: el emisor es la cuenta de Facturama de SINTELIX). La decisión está en la [ADR 0012](adr/0012-cfdi-con-facturama.md).
+
+- **Comprobante:** ingreso (I), PUE, moneda MXN, un concepto con clave SAT `81112101` y unidad `E48`. El IVA del 16% se desglosa del importe cobrado, porque los precios incluyen IVA. Serie `FACTURAMA_SERIE` y folio igual al id interno.
+- **Forma de pago:** `FACTURAMA_PAYMENT_FORM` (04, tarjeta de crédito). Un pago con débito (28) u OXXO (01) sale con 04. Mientras no se lea el medio real desde Stripe, el contador lo corrige con una sustitución.
+- **Receptor:** los datos fiscales que captura el administrador en Facturación: razón social sin régimen societario, RFC, régimen fiscal, código postal y uso del CFDI. Deben coincidir con la constancia de situación fiscal o el SAT rechaza la factura.
+- **Sin datos fiscales** o sin Facturama configurado, el CFDI queda **por timbrar**. Se timbra solo en cuanto se guardan los datos.
+- **Rechazo de Facturama:** el CFDI queda **con error** y muestra el motivo (por ejemplo, un código postal que no corresponde al RFC). El administrador corrige sus datos y pulsa **Reintentar**.
+- **Envío:** si hay correo de facturación, Facturama envía el PDF y el XML. Finanzas y el administrador también los descargan en Facturación.
+- **Un pago, un CFDI:** el id de la factura de Stripe es único; un aviso repetido no timbra dos veces.
+- **No incluido:** cancelación y notas de crédito por reembolsos, y factura global a público en general. Por ahora se hacen en Facturama.
+
+### Variables de Facturama
+
+| Variable | Dónde | Para qué |
+| --- | --- | --- |
+| `FACTURAMA_BASE_URL` | `.env` | `https://apisandbox.facturama.mx` (pruebas) o `https://api.facturama.mx` (producción) |
+| `FACTURAMA_USER`, `FACTURAMA_PASSWORD` | Secret Manager | Acceso a la API |
+| `FACTURAMA_EXPEDITION_PLACE` | `.env` | Código postal del domicilio fiscal del emisor |
+| `FACTURAMA_SERIE`, `FACTURAMA_PAYMENT_FORM` | `.env` | Serie (VK) y forma de pago (04) |
+
+En el servidor de pruebas:
+
+1. En Cloud Shell, corre `bash deploy/staging/enable-facturama.sh` y pega el usuario y la contraseña de tu cuenta del **sandbox** de Facturama.
+2. Después, en GitHub, crea la variable `FACTURAMA_EXPEDITION_PLACE` con el código postal del emisor y vuelve a publicar. Si la variable existe y los secretos no, la publicación falla.
+
 ## Variables
 
 | Variable | Dónde | Para qué |
