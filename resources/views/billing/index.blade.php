@@ -18,6 +18,16 @@
         <p class="mb-6 rounded-lg bg-danger/10 p-3 text-sm text-danger" role="alert">{{ $message }}</p>
     @enderror
 
+    @if ($canManage && $tenant->hasStripeId())
+        <form method="POST" action="{{ route('billing.portal') }}" class="mb-6">
+            @csrf
+            <button type="submit" class="rounded-lg bg-white px-4 py-2.5 font-semibold text-ink ring-1 ring-line hover:ring-brand">Tarjeta, pagos y facturas</button>
+            <span class="ml-2 text-sm text-ink-soft">
+                Se abre el portal seguro de Stripe{{ $tenant->pm_last_four ? ' · tarjeta terminada en '.$tenant->pm_last_four : '' }}.
+            </span>
+        </form>
+    @endif
+
     <div class="grid gap-4 sm:grid-cols-3">
         <div class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-line">
             <p class="text-sm text-ink-soft">Plan</p>
