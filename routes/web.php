@@ -89,6 +89,12 @@ Route::middleware('auth')->group(function (): void {
             ->whereNumber('pack')->middleware('throttle:10,1')->name('billing.credits');
         // Portal de Stripe (COM-04): tarjeta, pagos y facturas.
         Route::post('/facturacion/portal', [BillingController::class, 'portal'])->middleware('throttle:10,1')->name('billing.portal');
+        // CFDI de cada pago (COM-05).
+        Route::put('/facturacion/datos-fiscales', [BillingController::class, 'updateFiscalData'])->name('billing.fiscal');
+        Route::post('/facturacion/cfdi/{cfdi}/reintentar', [BillingController::class, 'retryCfdi'])
+            ->whereNumber('cfdi')->middleware('throttle:10,1')->name('billing.cfdi.retry');
+        Route::get('/facturacion/cfdi/{cfdi}/{format}', [BillingController::class, 'downloadCfdi'])
+            ->whereNumber('cfdi')->whereIn('format', ['pdf', 'xml'])->middleware('throttle:30,1')->name('billing.cfdi.download');
 
         Route::get('/cortes', [SettlementController::class, 'index'])->name('settlements.index');
         Route::get('/cortes/generar', [SettlementController::class, 'create'])->name('settlements.create');

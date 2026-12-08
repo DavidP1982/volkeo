@@ -29,6 +29,10 @@ use Laravel\Cashier\Billable;
  * @property string $name Nombre comercial.
  * @property string|null $legal_name Razón social.
  * @property string|null $rfc RFC para facturación.
+ * @property string|null $fiscal_regime Régimen fiscal del SAT (601, 612, 626...), COM-05.
+ * @property string|null $tax_zip_code Código postal del domicilio fiscal.
+ * @property string|null $cfdi_use Uso del CFDI (G03, S01...).
+ * @property string|null $billing_email Correo al que se envían las facturas.
  * @property string $timezone Zona horaria en la que se muestran fechas y horas.
  * @property TenantStatus $status
  * @property CarbonImmutable|null $trial_ends_at
@@ -80,6 +84,15 @@ class Tenant extends Model
     public function users(): HasMany
     {
         return $this->hasMany(User::class);
+    }
+
+    /**
+     * Indica si tiene los datos que pide un CFDI 4.0 a su nombre (COM-05).
+     */
+    public function hasFiscalData(): bool
+    {
+        return filled($this->legal_name) && filled($this->rfc) && filled($this->fiscal_regime)
+            && filled($this->tax_zip_code) && filled($this->cfdi_use);
     }
 
     /**

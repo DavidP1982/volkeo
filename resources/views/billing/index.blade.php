@@ -14,6 +14,8 @@
         <p class="mb-6 rounded-lg bg-surface p-3 text-sm text-ink-soft ring-1 ring-line" role="status">No se hizo ningún cargo.</p>
     @endif
 
+    <x-flash />
+
     @error('billing')
         <p class="mb-6 rounded-lg bg-danger/10 p-3 text-sm text-danger" role="alert">{{ $message }}</p>
     @enderror
@@ -107,6 +109,56 @@
         <p class="mt-8 text-sm text-ink-soft">Aún no hay planes publicados. Escríbenos para contratar.</p>
     @elseif ($canManage)
         <p class="mt-3 text-xs text-ink-soft">Pagas en la página segura de Stripe con tarjeta, Google Pay o Apple Pay. Volkeo nunca ve los datos de tu tarjeta.</p>
+    @endif
+
+    <h2 class="mt-8 mb-3 text-lg font-extrabold">Facturas (CFDI)</h2>
+    @if (! $tenant->hasFiscalData())
+        <p class="mb-3 rounded-lg bg-brand/20 p-3 text-sm text-ink" role="status">Captura tus datos fiscales para recibir factura de cada pago. Los pagos hechos antes se facturan al guardarlos.</p>
+    @endif
+    <x-catalogs.table :head="['Pago', 'Concepto', 'Total', 'Folio fiscal', 'Estatus', '']" :empty="$cfdis->isEmpty()">
+        @foreach ($cfdis as $cfdi)
+            <tr class="border-b border-line last:border-0">
+                <td class="px-4 py-3 whitespace-nowrap">{{ $cfdi->paid_at->timezone($tenant->timezone)->format('d/m/Y') }}</td>
+                <td class="px-4 py-3">{{ $cfdi->concept }}</td>
+                <td class="px-4 py-3 whitespace-nowrap">{{ $money($cfdi->total, $cfdi->currency) }}</td>
+                <td class="px-4 py-3 font-mono text-xs">{{ $cfdi->uuid ?? '—' }}</td>
+                <td class="px-4 py-3">
+                    <span class="rounded-full px-2 py-0.5 text-xs font-semibold {{ $cfdi->status->badgeClasses() }}">{{ $cfdi->status->label() }}</span>
+                    @if ($cfdi->error && $cfdi->status !== App\Domain\Billing\Enums\CfdiStatus::Issued)
+                        <p class="mt-1 text-xs text-ink-soft">{{ $cfdi->error }}</p>
+                    @endif
+                </td>
+                <td class="px-4 py-3 text-right whitespace-nowrap">
+                    @if ($cfdi->status === App\Domain\Billing\Enums\CfdiStatus::Issued)
+                        <a href="{{ route('billing.cfdi.download', [$cfdi, 'pdf']) }}" class="font-semibold text-brand-ink hover:underline">PDF</a>
+                        <a href="{{ route('billing.cfdi.download', [$cfdi, 'xml']) }}" class="ml-2 font-semibold text-brand-ink hover:underline">XML</a>
+                    @elseif ($canManage)
+                        <form method="POST" action="{{ route('billing.cfdi.retry', $cfdi) }}">
+                            @csrf
+                            <button type="submit" class="font-semibold text-brand-ink hover:underline">Reintentar</button>
+                        </form>
+                    @endif
+                </td>
+            </tr>
+        @endforeach
+    </x-catalogs.table>
+
+    @if ($canManage)
+        <section class="mt-6 rounded-2xl bg-white p-6 shadow-sm ring-1 ring-line">
+            <h3 class="font-extrabold">Datos fiscales</h3>
+            <p class="mb-4 text-sm text-ink-soft">Tal como aparecen en tu constancia de situación fiscal. La razón social va sin el régimen societario (sin "S.A. de C.V.").</p>
+            <form method="POST" action="{{ route('billing.fiscal') }}" class="grid gap-x-4 sm:grid-cols-2">
+                @csrf
+                @method('PUT')
+                <x-field name="legal_name" label="Razón social" :value="old('legal_name', $tenant->legal_name)" />
+                <x-field name="rfc" label="RFC" :value="old('rfc', $tenant->rfc)" maxlength="13" />
+                <x-select name="fiscal_regime" label="Régimen fiscal" :options="$regimes" :value="old('fiscal_regime', $tenant->fiscal_regime)" placeholder="Elige uno" />
+                <x-field name="tax_zip_code" label="Código postal fiscal" :value="old('tax_zip_code', $tenant->tax_zip_code)" inputmode="numeric" maxlength="5" />
+                <x-select name="cfdi_use" label="Uso del CFDI" :options="$cfdiUses" :value="old('cfdi_use', $tenant->cfdi_use ?? 'G03')" />
+                <x-field name="billing_email" label="Correo para recibir facturas (opcional)" type="email" :value="old('billing_email', $tenant->billing_email)" />
+                <div class="sm:col-span-2"><button type="submit" class="rounded-lg bg-ink px-4 py-2.5 font-semibold text-white">Guardar datos fiscales</button></div>
+            </form>
+        </section>
     @endif
 
     <h2 class="mt-8 mb-3 text-lg font-extrabold">Movimientos de créditos</h2>

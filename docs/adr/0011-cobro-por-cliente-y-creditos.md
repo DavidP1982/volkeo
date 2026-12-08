@@ -33,5 +33,5 @@ COM-03 pide cobrar con tarjeta, Google Pay y Apple Pay una suscripción y paquet
 
 - Modo de solo lectura en el panel cuando el plan se cancela por falta de pago (hoy solo se detiene la captura al agotar el límite).
 - Avisos por correo de saldo bajo y de cobro fallido (NOT-01).
-- CFDI por cada pago (COM-05). El portal de Stripe (COM-04) ya está en `docs/cobro.md`.
+- El portal de Stripe (COM-04) y el CFDI por cada pago (COM-05, ADR 0012) ya están en `docs/cobro.md`.
 - Pantalla de MASTER para planes, paquetes y ajustes (MAS-02); mientras tanto, comandos de artisan.
