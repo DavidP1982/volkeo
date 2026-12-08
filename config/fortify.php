@@ -48,6 +48,8 @@ return [
 
     'features' => [
         Features::resetPasswords(),
+        // Confirmación de correo del registro en línea (COM-01).
+        Features::emailVerification(),
         Features::updatePasswords(),
         Features::twoFactorAuthentication([
             'confirm' => true,

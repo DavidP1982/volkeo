@@ -20,4 +20,5 @@
     <p class="mt-6 text-center text-sm">
         <a href="{{ route('password.request') }}" class="font-semibold text-brand-ink hover:underline">¿Olvidaste tu contraseña?</a>
     </p>
+    <p class="mt-3 text-center text-sm">¿Tu empresa aún no usa Volkeo? <a href="{{ route('register') }}" class="font-semibold text-brand-ink hover:underline">Crea tu cuenta</a></p>
 </x-layouts.guest>

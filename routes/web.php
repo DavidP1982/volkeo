@@ -19,6 +19,7 @@ use App\Http\Controllers\Web\PanelController;
 use App\Http\Controllers\Web\SecurityController;
 use App\Http\Controllers\Web\Settlements\RateController;
 use App\Http\Controllers\Web\Settlements\SettlementController;
+use App\Http\Controllers\Web\Tenants\RegistrationController;
 use App\Http\Controllers\Web\UserController;
 use App\Http\Middleware\EnsureTwoFactorIsEnabled;
 use Illuminate\Support\Facades\Route;
@@ -31,6 +32,10 @@ Route::get('/checador/sw.js', [CheckerAppController::class, 'serviceWorker'])->n
 
 // Invitaciones (ACC-05): las personas invitadas aún no tienen sesión.
 Route::middleware('guest')->group(function (): void {
+    // Registro en línea de un cliente nuevo (COM-01).
+    Route::get('/registro', [RegistrationController::class, 'create'])->name('register');
+    Route::post('/registro', [RegistrationController::class, 'store'])->middleware('throttle:5,1')->name('register.store');
+
     Route::get('/invitacion/{token}', [InvitationController::class, 'show'])->name('invitations.show');
     Route::post('/invitacion/{token}', [InvitationController::class, 'store'])
         ->middleware('throttle:10,1')
@@ -41,8 +46,8 @@ Route::middleware('auth')->group(function (): void {
     // Seguridad de la cuenta: accesible aunque falte activar 2FA.
     Route::get('/cuenta/seguridad', [SecurityController::class, 'show'])->name('security.show');
 
-    // Panel: exige 2FA a quien lo requiere (ACC-02).
-    Route::middleware(EnsureTwoFactorIsEnabled::class)->group(function (): void {
+    // Panel: exige correo confirmado (COM-01) y 2FA a quien lo requiere (ACC-02).
+    Route::middleware(['verified', EnsureTwoFactorIsEnabled::class])->group(function (): void {
         Route::get('/panel', PanelController::class)->name('panel');
         Route::get('/panel/bitacora', [AuditLogController::class, 'index'])->name('audit.index');
 
