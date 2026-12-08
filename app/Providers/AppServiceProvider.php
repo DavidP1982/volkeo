@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Domain\Audit\Listeners\RecordSecurityEvents;
+use App\Domain\Billing\Policies\BillingPolicy;
 use App\Domain\Capture\Models\Device;
 use App\Domain\Capture\Policies\DevicePolicy;
 use App\Domain\Catalogs\Models\Carrier;
@@ -26,6 +27,7 @@ use App\Domain\Settlements\Models\Rate;
 use App\Domain\Settlements\Models\Settlement;
 use App\Domain\Settlements\Policies\RatePolicy;
 use App\Domain\Settlements\Policies\SettlementPolicy;
+use App\Domain\Tenants\Models\Tenant;
 use App\Models\User;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Support\Facades\Event;
@@ -33,6 +35,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
+use Laravel\Cashier\Cashier;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -43,6 +46,12 @@ class AppServiceProvider extends ServiceProvider
     {
         // Un contexto de cliente nuevo por petición y por trabajo en cola.
         $this->app->scoped(TenantContext::class);
+
+        // Cobro con Stripe (COM-03): paga el cliente, no el usuario. La ruta del
+        // webhook la registra routes/web.php para exigir siempre la firma.
+        Cashier::ignoreRoutes();
+        // Mientras Stripe reintenta un cobro fallido (3 intentos en 7 días) el plan sigue vigente.
+        Cashier::keepPastDueSubscriptionsActive();
     }
 
     /**
@@ -77,5 +86,8 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(User::class, UserPolicy::class);
         Gate::policy(Rate::class, RatePolicy::class);
         Gate::policy(Settlement::class, SettlementPolicy::class);
+        Gate::policy(Tenant::class, BillingPolicy::class);
+
+        Cashier::useCustomerModel(Tenant::class);
     }
 }

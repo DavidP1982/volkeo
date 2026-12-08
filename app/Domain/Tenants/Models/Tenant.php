@@ -14,12 +14,16 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Laravel\Cashier\Billable;
 
 /**
  * Cliente de Volkeo: la empresa que contrata la plataforma.
  *
  * Todo dato operativo (sitios, camiones, acarreos, cortes) pertenece a un
  * cliente mediante la columna `tenant_id`. Ver docs/adr/0003.
+ *
+ * Es también quien paga en Stripe (Laravel Cashier, COM-03): la suscripción y
+ * los créditos son del cliente, no de un usuario. Ver docs/adr/0011.
  *
  * @property int $id
  * @property string $name Nombre comercial.
@@ -28,6 +32,10 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @property string $timezone Zona horaria en la que se muestran fechas y horas.
  * @property TenantStatus $status
  * @property CarbonImmutable|null $trial_ends_at
+ * @property string|null $stripe_id Cliente en Stripe (COM-03).
+ * @property string|null $pm_type
+ * @property string|null $pm_last_four
+ * @property int $credit_balance Saldo de créditos; solo lo cambia CreditLedger.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
@@ -35,9 +43,13 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 class Tenant extends Model
 {
     /** @use HasFactory<TenantFactory> */
-    use HasFactory;
+    use Billable;
 
+    use HasFactory;
     use SoftDeletes;
+
+    /** @var array<string, mixed> */
+    protected $attributes = ['credit_balance' => 0];
 
     /** @var list<string> */
     protected $fillable = [
@@ -85,6 +97,7 @@ class Tenant extends Model
         return [
             'status' => TenantStatus::class,
             'trial_ends_at' => 'immutable_datetime',
+            'credit_balance' => 'integer',
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',
         ];

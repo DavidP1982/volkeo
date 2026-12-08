@@ -140,6 +140,9 @@ jobs:
           # Variable de GitHub (no secreta). Si existe, se envían correos con Resend;
           # la llave vive en Secret Manager (deploy/staging/enable-mail.sh).
           MAIL_FROM: ${{ vars.MAIL_FROM_ADDRESS }}
+          # Variable de GitHub (no secreta). "true" enciende el cobro con Stripe en modo
+          # de prueba; las llaves viven en Secret Manager (deploy/staging/enable-stripe.sh).
+          STRIPE_ENABLED: ${{ vars.STRIPE_ENABLED }}
         run: |
           PROJECT_ID="${{ env.GCP_PROJECT_ID }}"
           PROJECT_NUMBER="$(gcloud projects describe "$PROJECT_ID" --format='value(projectNumber)')"
@@ -164,6 +167,13 @@ jobs:
             [ -z "$MAIL_FROM" ] || echo "::warning::MAIL_FROM_ADDRESS no es un correo válido; los correos solo se registran."
             ENV_VARS="${ENV_VARS}|MAIL_MAILER=log"
             echo "Correo: apagado (solo se registra). Ver docs/despliegue-pruebas.md" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+          if [ "$STRIPE_ENABLED" = "true" ]; then
+            SECRETS="${SECRETS},STRIPE_SECRET=volkeo-staging-stripe-secret:latest,STRIPE_WEBHOOK_SECRET=volkeo-staging-stripe-webhook-secret:latest"
+            echo "Cobro: Stripe en modo de prueba. Webhook: ${URL}/api/stripe/webhook" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Cobro: apagado (ver docs/cobro.md)" >> "$GITHUB_STEP_SUMMARY"
           fi
 
           {

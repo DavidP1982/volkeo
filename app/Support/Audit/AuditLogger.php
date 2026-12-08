@@ -33,6 +33,9 @@ final class AuditLogger
     /** Tarifas, cortes y pagos. */
     public const string SETTLEMENTS = 'settlements';
 
+    /** Plan, pagos con Stripe y créditos (COM-03). */
+    public const string BILLING = 'billing';
+
     public function __construct(
         private readonly TenantContext $context,
         private readonly Request $request,

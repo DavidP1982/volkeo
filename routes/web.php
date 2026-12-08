@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\Web\AuditLogController;
+use App\Http\Controllers\Web\Billing\BillingController;
 use App\Http\Controllers\Web\Capture\DeviceController;
 use App\Http\Controllers\Web\Catalogs\CarrierController;
 use App\Http\Controllers\Web\Catalogs\CatalogImportController;
@@ -80,6 +81,13 @@ Route::middleware('auth')->group(function (): void {
             ->names('rates');
 
         // Cortes (COR-02, COR-03): no se borran; se cancelan y liberan sus acarreos.
+        // Plan y créditos (COM-03): el pago se hace en la página de Stripe.
+        Route::get('/facturacion', [BillingController::class, 'index'])->name('billing.index');
+        Route::post('/facturacion/planes/{plan}', [BillingController::class, 'subscribe'])
+            ->whereNumber('plan')->middleware('throttle:10,1')->name('billing.subscribe');
+        Route::post('/facturacion/creditos/{pack}', [BillingController::class, 'buyCredits'])
+            ->whereNumber('pack')->middleware('throttle:10,1')->name('billing.credits');
+
         Route::get('/cortes', [SettlementController::class, 'index'])->name('settlements.index');
         Route::get('/cortes/generar', [SettlementController::class, 'create'])->name('settlements.create');
         Route::post('/cortes', [SettlementController::class, 'store'])->middleware('throttle:20,1')->name('settlements.store');
