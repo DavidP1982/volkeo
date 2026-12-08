@@ -276,7 +276,9 @@ it('captura en negativo hasta el límite y después responde 402', function (): 
     billingCapture()->assertStatus(402)
         ->assertJsonPath('message', fn (string $message): bool => str_contains($message, 'Se acabaron los créditos'));
 
-    $this->actingAs($this->finance)->get('/panel')->assertSee('Se acabaron los créditos');
+    // Usuario recién leído, como en una petición real: el saldo lo cambió la captura.
+    $finance = User::query()->findOrFail($this->finance->id);
+    $this->actingAs($finance)->get('/panel')->assertSee('Se acabaron los créditos');
     $this->actingAs($this->finance)->get('/acarreos')->assertOk();
 
     // Al comprar créditos la captura sigue.
