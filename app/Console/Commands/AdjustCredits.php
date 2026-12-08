@@ -49,7 +49,7 @@ final class AdjustCredits extends Command
             log: AuditLogger::BILLING,
         );
 
-        $this->info("Saldo nuevo de {$tenant->name}: ".($entry?->balance ?? $tenant->credit_balance));
+        $this->info("Saldo nuevo de {$tenant->name}: ".($entry->balance ?? $tenant->credit_balance));
 
         return self::SUCCESS;
     }

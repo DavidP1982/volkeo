@@ -42,10 +42,11 @@ use Laravel\Cashier\Billable;
 #[UseFactory(TenantFactory::class)]
 class Tenant extends Model
 {
-    /** @use HasFactory<TenantFactory> */
     use Billable;
 
+    /** @use HasFactory<TenantFactory> */
     use HasFactory;
+
     use SoftDeletes;
 
     /** @var array<string, mixed> */
