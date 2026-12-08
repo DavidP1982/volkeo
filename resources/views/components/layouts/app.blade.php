@@ -35,6 +35,9 @@
                 @can('viewAny', \App\Domain\Settlements\Models\Settlement::class)
                     <a href="{{ route('settlements.index') }}" @class(['hover:text-brand', 'text-brand' => request()->routeIs('settlements.*')])>Cortes</a>
                 @endcan
+                @if (app(\App\Support\Tenancy\TenantContext::class)->get() && auth()->user()->can('viewBilling', app(\App\Support\Tenancy\TenantContext::class)->get()))
+                    <a href="{{ route('billing.index') }}" @class(['hover:text-brand', 'text-brand' => request()->routeIs('billing.*')])>Facturación</a>
+                @endif
                 @can('viewAny', \App\Models\User::class)
                     <a href="{{ route('users.index') }}" @class(['hover:text-brand', 'text-brand' => request()->routeIs('users.*')])>Usuarios</a>
                 @endcan
@@ -50,7 +53,7 @@
         </div>
         <div class="h-1 bg-brand"></div>
     </header>
-    <x-trial-banner />
+    <x-billing-banner />
 
     <main class="mx-auto max-w-6xl px-6 py-8">
         {{ $slot }}

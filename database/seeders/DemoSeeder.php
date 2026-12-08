@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Database\Seeders;
 
+use App\Domain\Billing\Enums\CreditEntryType;
+use App\Domain\Billing\Support\CreditLedger;
 use App\Domain\Catalogs\Enums\MaterialUnit;
 use App\Domain\Catalogs\Enums\SiteType;
 use App\Domain\Catalogs\Models\Carrier;
@@ -68,6 +70,9 @@ final class DemoSeeder extends Seeder
         foreach (self::USERS as $email => $role) {
             $this->ensureUser($tenant, $email, $role);
         }
+
+        // Créditos para probar la captura sin contratar (COM-03). La referencia evita sumarlos dos veces.
+        app(CreditLedger::class)->apply($tenant, CreditEntryType::Adjustment, 10000, 'demo-seed', ['note' => 'Créditos de demostración']);
 
         $context->run($tenant, function (): void {
             if (! Site::query()->exists()) {
