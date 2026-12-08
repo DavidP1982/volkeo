@@ -13,7 +13,7 @@ Esta carpeta es el manual técnico del proyecto: lo que alguien necesita para en
 | [tarifas.md](tarifas.md) | Tarifas por ruta, transportista, material o sitio y cómo se calcula el importe | Fase 4 |
 | [cortes.md](cortes.md) | Cómo se genera un corte, descuentos, flujo de revisión, autorización y pago, relación de pago, portal del transportista y permisos | Fase 4 |
 | [registro.md](registro.md) | Registro en línea, confirmación de correo, prueba gratuita y primeros pasos | Fase 5 |
-| [cobro.md](cobro.md) | Plan, créditos, pago con Stripe, webhook, límite negativo y cómo encenderlo en pruebas | Fase 5 |
+| [cobro.md](cobro.md) | Plan, créditos, pago con Stripe, webhook, portal de facturación, límite negativo y cómo encenderlo en pruebas | Fase 5 |
 | [adr/](adr/) | Registro de decisiones técnicas (por qué se eligió cada cosa) | 11 decisiones |
 | `seguridad.md` | Controles de seguridad y cómo se prueban | Fase 1 |
 | `modelo-de-datos.md` | Tablas, relaciones y diagrama | Fase 1 |

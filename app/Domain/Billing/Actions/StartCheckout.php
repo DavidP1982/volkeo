@@ -32,7 +32,7 @@ final readonly class StartCheckout
      */
     public function subscribe(User $actor, Tenant $tenant, Plan $plan): Checkout
     {
-        $this->ensureConfigured();
+        BillingUnavailableException::unlessConfigured();
 
         if (! $plan->is_active) {
             throw new BillingUnavailableException('Ese plan ya no está disponible.');
@@ -74,7 +74,7 @@ final readonly class StartCheckout
      */
     public function buyCredits(User $actor, Tenant $tenant, CreditPack $pack): Checkout
     {
-        $this->ensureConfigured();
+        BillingUnavailableException::unlessConfigured();
 
         if (! $pack->is_active) {
             throw new BillingUnavailableException('Ese paquete ya no está disponible.');
@@ -97,6 +97,8 @@ final readonly class StartCheckout
                     'client_reference_id' => (string) $tenant->id,
                     'metadata' => $metadata,
                     'payment_intent_data' => ['metadata' => $metadata],
+                    // Factura de Stripe para que la compra aparezca en el portal de facturación (COM-04).
+                    'invoice_creation' => ['enabled' => true, 'invoice_data' => ['metadata' => $metadata]],
                 ],
                 $this->customerOptions($actor),
             );
@@ -114,16 +116,6 @@ final readonly class StartCheckout
         );
 
         return $checkout;
-    }
-
-    /**
-     * @throws BillingUnavailableException
-     */
-    private function ensureConfigured(): void
-    {
-        if (! is_string(config('cashier.secret')) || config('cashier.secret') === '') {
-            throw new BillingUnavailableException('El cobro en línea aún no está disponible. Escríbenos para contratar.');
-        }
     }
 
     /**

@@ -87,6 +87,8 @@ Route::middleware('auth')->group(function (): void {
             ->whereNumber('plan')->middleware('throttle:10,1')->name('billing.subscribe');
         Route::post('/facturacion/creditos/{pack}', [BillingController::class, 'buyCredits'])
             ->whereNumber('pack')->middleware('throttle:10,1')->name('billing.credits');
+        // Portal de Stripe (COM-04): tarjeta, pagos y facturas.
+        Route::post('/facturacion/portal', [BillingController::class, 'portal'])->middleware('throttle:10,1')->name('billing.portal');
 
         Route::get('/cortes', [SettlementController::class, 'index'])->name('settlements.index');
         Route::get('/cortes/generar', [SettlementController::class, 'create'])->name('settlements.create');

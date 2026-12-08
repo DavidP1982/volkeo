@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Web\Billing;
 
+use App\Domain\Billing\Actions\OpenBillingPortal;
 use App\Domain\Billing\Actions\StartCheckout;
 use App\Domain\Billing\Exceptions\BillingUnavailableException;
 use App\Domain\Billing\Models\CreditLedgerEntry;
@@ -21,7 +22,8 @@ use Illuminate\View\View;
 
 /**
  * Plan y créditos del cliente (COM-03): situación actual, contratar un plan,
- * comprar créditos y ver los últimos movimientos.
+ * comprar créditos, ver los últimos movimientos y abrir el portal de
+ * facturación de Stripe (COM-04).
  */
 final class BillingController extends Controller
 {
@@ -62,6 +64,21 @@ final class BillingController extends Controller
 
         try {
             return $checkout->buyCredits($this->actor($request), $tenant, $pack)->redirect();
+        } catch (BillingUnavailableException $exception) {
+            return redirect()->route('billing.index')->withErrors(['billing' => $exception->getMessage()]);
+        }
+    }
+
+    /**
+     * Portal de Stripe para la tarjeta, los pagos y las facturas (COM-04).
+     */
+    public function portal(Request $request, TenantContext $context, OpenBillingPortal $portal): RedirectResponse
+    {
+        $tenant = $this->tenant($context);
+        Gate::authorize('manageBilling', $tenant);
+
+        try {
+            return redirect()->away($portal->handle($this->actor($request), $tenant));
         } catch (BillingUnavailableException $exception) {
             return redirect()->route('billing.index')->withErrors(['billing' => $exception->getMessage()]);
         }

@@ -303,3 +303,25 @@ it('da de alta planes y paquetes ligados a un precio de Stripe', function (): vo
     expect(Plan::query()->where('stripe_price_id', 'price_pro')->value('hauls_included'))->toBe(1500)
         ->and(CreditPack::query()->where('name', 'Malo')->exists())->toBeFalse();
 });
+
+it('abre el portal de Stripe solo al administrador y después del primer pago', function (): void {
+    $admin = billingAdmin($this->tenant);
+
+    // El cliente ya pagó (tiene cliente en Stripe): el administrador ve el botón; finanzas no.
+    $this->actingAs($admin)->get('/facturacion')->assertSee('Tarjeta, pagos y facturas');
+    $this->actingAs($this->finance)->get('/facturacion')->assertDontSee('Tarjeta, pagos y facturas');
+    $this->actingAs($this->finance)->post('/facturacion/portal')->assertForbidden();
+
+    // Sin llave de Stripe, avisa en lugar de fallar.
+    $this->actingAs($admin)->post('/facturacion/portal')->assertRedirect('/facturacion')->assertSessionHasErrors('billing');
+
+    // Sin pagos previos no hay portal.
+    config(['cashier.secret' => 'sk_test_valor_de_prueba']);
+    $other = Tenant::factory()->create();
+    $otherAdmin = billingAdmin($other);
+
+    $this->actingAs($otherAdmin)->get('/facturacion')->assertDontSee('Tarjeta, pagos y facturas');
+    $this->actingAs($otherAdmin)->post('/facturacion/portal')
+        ->assertRedirect('/facturacion')
+        ->assertSessionHasErrors(['billing' => 'Aún no hay pagos registrados. El portal se habilita después de tu primer pago.']);
+});

@@ -38,6 +38,18 @@ El webhook debe recibir estos eventos:
 
 Sin `STRIPE_WEBHOOK_SECRET` el webhook rechaza todo.
 
+## Portal de facturación (COM-04)
+
+En `/facturacion`, el botón **Tarjeta, pagos y facturas** abre el portal de Stripe. Solo lo ve el administrador (`billing.manage`) y aparece después del primer pago, cuando el cliente ya existe en Stripe. Ahí el cliente:
+
+- cambia su tarjeta,
+- ve sus pagos y descarga facturas y recibos de Stripe,
+- cancela su plan (el cambio regresa a Volkeo por el webhook).
+
+Las compras de créditos generan factura de Stripe (`invoice_creation`) para que aparezcan en el portal. Stripe cobra una comisión adicional por esas facturas (Stripe Invoicing); si no se quiere, se quita esa opción en `StartCheckout`. Estas facturas de Stripe **no son CFDI**: el CFDI es COM-05.
+
+Qué permite el portal se configura una vez en Stripe: *Settings → Billing → Customer portal*. Activa "Payment methods", "Invoice history" y, si se quiere, "Cancel subscriptions". Hazlo en modo de prueba y en modo real.
+
 ## Variables
 
 | Variable | Dónde | Para qué |
