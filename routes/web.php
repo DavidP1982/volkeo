@@ -17,11 +17,14 @@ use App\Http\Controllers\Web\CheckerAppController;
 use App\Http\Controllers\Web\Hauls\HaulController;
 use App\Http\Controllers\Web\InvitationController;
 use App\Http\Controllers\Web\PanelController;
+use App\Http\Controllers\Web\Platform\CatalogController;
+use App\Http\Controllers\Web\Platform\TenantController;
 use App\Http\Controllers\Web\SecurityController;
 use App\Http\Controllers\Web\Settlements\RateController;
 use App\Http\Controllers\Web\Settlements\SettlementController;
 use App\Http\Controllers\Web\Tenants\RegistrationController;
 use App\Http\Controllers\Web\UserController;
+use App\Http\Middleware\EnsurePlatformUser;
 use App\Http\Middleware\EnsureTwoFactorIsEnabled;
 use Illuminate\Support\Facades\Route;
 
@@ -50,6 +53,25 @@ Route::middleware('auth')->group(function (): void {
     // Panel: exige correo confirmado (COM-01) y 2FA a quien lo requiere (ACC-02).
     Route::middleware(['verified', EnsureTwoFactorIsEnabled::class])->group(function (): void {
         Route::get('/panel', PanelController::class)->name('panel');
+
+        // Panel de plataforma (MAS-01, MAS-02): solo MASTER y soporte.
+        Route::prefix('plataforma')->name('platform.')->middleware(EnsurePlatformUser::class)->group(function (): void {
+            Route::get('clientes', [TenantController::class, 'index'])->name('tenants.index');
+            Route::get('clientes/{tenant}', [TenantController::class, 'show'])->whereNumber('tenant')->name('tenants.show');
+            Route::post('clientes/{tenant}/suspender', [TenantController::class, 'suspend'])->whereNumber('tenant')->name('tenants.suspend');
+            Route::post('clientes/{tenant}/reactivar', [TenantController::class, 'reactivate'])->whereNumber('tenant')->name('tenants.reactivate');
+            Route::post('clientes/{tenant}/creditos', [TenantController::class, 'adjustCredits'])->whereNumber('tenant')->name('tenants.credits');
+
+            Route::get('catalogo', [CatalogController::class, 'index'])->name('catalog.index');
+            Route::get('catalogo/planes/nuevo', [CatalogController::class, 'createPlan'])->name('catalog.plans.create');
+            Route::post('catalogo/planes', [CatalogController::class, 'storePlan'])->name('catalog.plans.store');
+            Route::get('catalogo/planes/{plan}', [CatalogController::class, 'editPlan'])->whereNumber('plan')->name('catalog.plans.edit');
+            Route::put('catalogo/planes/{plan}', [CatalogController::class, 'updatePlan'])->whereNumber('plan')->name('catalog.plans.update');
+            Route::get('catalogo/paquetes/nuevo', [CatalogController::class, 'createPack'])->name('catalog.packs.create');
+            Route::post('catalogo/paquetes', [CatalogController::class, 'storePack'])->name('catalog.packs.store');
+            Route::get('catalogo/paquetes/{pack}', [CatalogController::class, 'editPack'])->whereNumber('pack')->name('catalog.packs.edit');
+            Route::put('catalogo/paquetes/{pack}', [CatalogController::class, 'updatePack'])->whereNumber('pack')->name('catalog.packs.update');
+        });
         Route::get('/panel/bitacora', [AuditLogController::class, 'index'])->name('audit.index');
 
         // Usuarios (ACC-05, ROL-03): invitaciones, roles y sitios asignados.

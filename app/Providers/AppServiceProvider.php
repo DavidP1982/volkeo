@@ -22,6 +22,7 @@ use App\Domain\Catalogs\Policies\SitePolicy;
 use App\Domain\Catalogs\Policies\TruckPolicy;
 use App\Domain\Hauls\Models\Haul;
 use App\Domain\Hauls\Policies\HaulPolicy;
+use App\Domain\Identity\Authorization\PlatformRole;
 use App\Domain\Identity\Policies\UserPolicy;
 use App\Domain\Settlements\Models\Rate;
 use App\Domain\Settlements\Models\Settlement;
@@ -89,5 +90,9 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Tenant::class, BillingPolicy::class);
 
         Cashier::useCustomerModel(Tenant::class);
+
+        // Panel de plataforma (MAS-01, MAS-02): soporte consulta, MASTER cambia.
+        Gate::define('platform.view', fn (User $user): bool => $user->isPlatformUser() && $user->platform_role !== null);
+        Gate::define('platform.manage', fn (User $user): bool => $user->isPlatformUser() && $user->platform_role === PlatformRole::Master);
     }
 }
