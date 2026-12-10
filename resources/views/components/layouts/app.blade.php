@@ -23,6 +23,10 @@
                         'catalogs.carriers.index' => \App\Domain\Catalogs\Models\Carrier::class,
                     ])->filter(fn ($model) => auth()->user()->can('viewAny', $model))->keys()->first();
                 @endphp
+                @can('platform.view')
+                    <a href="{{ route('platform.tenants.index') }}" @class(['hover:text-brand', 'text-brand' => request()->routeIs('platform.tenants.*')])>Clientes</a>
+                    <a href="{{ route('platform.catalog.index') }}" @class(['hover:text-brand', 'text-brand' => request()->routeIs('platform.catalog.*')])>Catálogo comercial</a>
+                @endcan
                 @can('viewAny', \App\Domain\Hauls\Models\Haul::class)
                     <a href="{{ route('hauls.index') }}" @class(['hover:text-brand', 'text-brand' => request()->routeIs('hauls.*')])>Acarreos</a>
                 @endcan

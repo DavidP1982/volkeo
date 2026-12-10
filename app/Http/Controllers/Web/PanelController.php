@@ -12,6 +12,7 @@ use App\Domain\Tenants\Support\OnboardingSteps;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Panel\PanelRequest;
 use App\Support\Tenancy\TenantContext;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
 
 /**
@@ -23,9 +24,14 @@ use Illuminate\View\View;
  */
 final class PanelController extends Controller
 {
-    public function __invoke(PanelRequest $request, TenantContext $context, BuildPanelSummary $build, OnboardingSteps $onboarding): View
+    public function __invoke(PanelRequest $request, TenantContext $context, BuildPanelSummary $build, OnboardingSteps $onboarding): View|RedirectResponse
     {
         $user = $this->actor($request);
+
+        // El equipo de Volkeo no tiene cliente: su inicio es el panel de plataforma (MAS-01).
+        if ($user->isPlatformUser()) {
+            return redirect()->route('platform.tenants.index');
+        }
         $steps = $user->can(Permission::UsersManage->value) && $context->has() ? $onboarding->all() : [];
         $pendingSteps = array_filter($steps, fn (array $step): bool => ! $step['done']);
         $onboardingSteps = $pendingSteps === [] ? [] : $steps;

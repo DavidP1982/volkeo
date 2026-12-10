@@ -22,6 +22,30 @@ enum TenantStatus: string
     case Suspended = 'suspended';
 
     /**
+     * Nombre que ve el usuario.
+     */
+    public function label(): string
+    {
+        return match ($this) {
+            self::Trial => 'Prueba',
+            self::Active => 'Activo',
+            self::Suspended => 'Suspendido',
+        };
+    }
+
+    /**
+     * Clases de la etiqueta de color en listas.
+     */
+    public function badgeClasses(): string
+    {
+        return match ($this) {
+            self::Trial => 'bg-brand/20 text-ink',
+            self::Active => 'bg-ok/10 text-ok',
+            self::Suspended => 'bg-danger/10 text-danger',
+        };
+    }
+
+    /**
      * Indica si el cliente puede operar normalmente.
      */
     public function canOperate(): bool

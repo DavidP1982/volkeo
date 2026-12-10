@@ -35,6 +35,9 @@ use Laravel\Cashier\Billable;
  * @property string|null $billing_email Correo al que se envían las facturas.
  * @property string $timezone Zona horaria en la que se muestran fechas y horas.
  * @property TenantStatus $status
+ * @property CarbonImmutable|null $suspended_at Suspendido por MASTER (MAS-01).
+ * @property string|null $suspension_reason
+ * @property string|null $status_before_suspension Estatus al que regresa al reactivarlo.
  * @property CarbonImmutable|null $trial_ends_at
  * @property string|null $stripe_id Cliente en Stripe (COM-03).
  * @property string|null $pm_type
@@ -111,6 +114,7 @@ class Tenant extends Model
         return [
             'status' => TenantStatus::class,
             'trial_ends_at' => 'immutable_datetime',
+            'suspended_at' => 'immutable_datetime',
             'credit_balance' => 'integer',
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',

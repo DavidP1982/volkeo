@@ -4,16 +4,14 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
-use App\Domain\Billing\Enums\CreditEntryType;
-use App\Domain\Billing\Support\CreditLedger;
+use App\Domain\Platform\Actions\AdjustTenantCredits;
 use App\Domain\Tenants\Models\Tenant;
-use App\Support\Audit\AuditLogger;
 use Illuminate\Console\Command;
 
 /**
  * Ajuste manual de créditos con motivo (fase 0: tarifa especial pagada por
  * transferencia, cortesía, corrección). Queda en credit_ledger y en la
- * bitácora. Lo reemplazará la pantalla de MASTER (MAS-02).
+ * bitácora. Lo mismo hace la pantalla de MASTER (MAS-02).
  */
 final class AdjustCredits extends Command
 {
@@ -26,7 +24,7 @@ final class AdjustCredits extends Command
     /** @var string */
     protected $description = 'Suma o resta créditos a un cliente con un motivo';
 
-    public function handle(CreditLedger $ledger, AuditLogger $audit): int
+    public function handle(AdjustTenantCredits $adjust): int
     {
         $tenant = Tenant::query()->find((int) $this->argument('cliente'));
         $quantity = filter_var($this->argument('cantidad'), FILTER_VALIDATE_INT);
@@ -38,16 +36,7 @@ final class AdjustCredits extends Command
             return self::FAILURE;
         }
 
-        $entry = $ledger->apply($tenant, CreditEntryType::Adjustment, $quantity, null, ['note' => mb_substr($reason, 0, 255)]);
-
-        $audit->record(
-            event: 'credits_adjusted',
-            description: "Ajuste manual de {$quantity} créditos: {$reason}",
-            subject: $entry,
-            properties: ['quantity' => $quantity, 'balance' => $entry?->balance],
-            tenantId: $tenant->id,
-            log: AuditLogger::BILLING,
-        );
+        $entry = $adjust->handle(null, $tenant, $quantity, $reason);
 
         $this->info("Saldo nuevo de {$tenant->name}: ".($entry->balance ?? $tenant->credit_balance));
 

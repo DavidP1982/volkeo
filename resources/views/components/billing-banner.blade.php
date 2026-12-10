@@ -1,11 +1,15 @@
-{{-- Aviso de la prueba gratuita (COM-02) y del saldo de créditos (COM-03). --}}
+{{-- Aviso de cuenta suspendida (MAS-01), prueba gratuita (COM-02) y saldo de créditos (COM-03). --}}
 @php
     $tenant = app(App\Support\Tenancy\TenantContext::class)->get();
     $trial = $tenant ? App\Domain\Tenants\Support\TrialStatus::for($tenant) : null;
     $billing = $tenant && ! $trial?->onTrial ? App\Domain\Billing\Support\BillingStatus::for($tenant) : null;
     $billingLink = $tenant && auth()->user()?->can('viewBilling', $tenant) ? route('billing.index') : null;
 @endphp
-@if ($trial?->onTrial)
+@if ($tenant?->status === App\Domain\Tenants\Enums\TenantStatus::Suspended)
+    <div class="bg-danger px-6 py-2 text-center text-sm font-semibold text-white" role="alert">
+        Tu cuenta está suspendida y la captura de acarreos está detenida. Lo ya registrado sigue disponible. Escríbenos para reactivarla.
+    </div>
+@elseif ($trial?->onTrial)
     @if ($trial->expired())
         <div class="bg-danger px-6 py-2 text-center text-sm font-semibold text-white" role="alert">
             Tu prueba gratuita terminó y la captura de acarreos está detenida. Lo ya registrado sigue disponible; los celulares enviarán lo que tengan guardado al contratar.
