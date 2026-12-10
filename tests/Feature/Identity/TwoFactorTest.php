@@ -26,7 +26,8 @@ it('deja entrar al panel a un usuario de plataforma con 2FA activo', function ()
         'two_factor_confirmed_at' => now(),
     ]);
 
-    $this->actingAs($master)->get('/panel')->assertOk();
+    $this->actingAs($master)->get('/panel')->assertRedirect(route('platform.tenants.index'));
+    $this->actingAs($master)->get(route('platform.tenants.index'))->assertOk();
 });
 
 it('no exige 2FA a un usuario de cliente sin rol de administrador', function (): void {
