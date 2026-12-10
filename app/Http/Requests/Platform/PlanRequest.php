@@ -59,7 +59,7 @@ final class PlanRequest extends FormRequest
      *
      * @return array<string, mixed>
      */
-    public function data(): array
+    public function catalogData(): array
     {
         return [...$this->safe()->except('is_active'), 'is_active' => $this->boolean('is_active')];
     }

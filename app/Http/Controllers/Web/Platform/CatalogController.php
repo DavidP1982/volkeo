@@ -37,7 +37,7 @@ final class CatalogController extends Controller
 
     public function storePlan(PlanRequest $request, SaveCatalogItem $save): RedirectResponse
     {
-        $save->handle($this->actor($request), new Plan, $request->data());
+        $save->handle($this->actor($request), new Plan, $request->catalogData());
 
         return redirect()->route('platform.catalog.index')->with('status', 'Plan creado.');
     }
@@ -49,7 +49,7 @@ final class CatalogController extends Controller
 
     public function updatePlan(PlanRequest $request, Plan $plan, SaveCatalogItem $save): RedirectResponse
     {
-        $save->handle($this->actor($request), $plan, $request->data());
+        $save->handle($this->actor($request), $plan, $request->catalogData());
 
         return redirect()->route('platform.catalog.index')->with('status', 'Plan guardado.');
     }
@@ -63,7 +63,7 @@ final class CatalogController extends Controller
 
     public function storePack(CreditPackRequest $request, SaveCatalogItem $save): RedirectResponse
     {
-        $save->handle($this->actor($request), new CreditPack, $request->data());
+        $save->handle($this->actor($request), new CreditPack, $request->catalogData());
 
         return redirect()->route('platform.catalog.index')->with('status', 'Paquete creado.');
     }
@@ -75,7 +75,7 @@ final class CatalogController extends Controller
 
     public function updatePack(CreditPackRequest $request, CreditPack $pack, SaveCatalogItem $save): RedirectResponse
     {
-        $save->handle($this->actor($request), $pack, $request->data());
+        $save->handle($this->actor($request), $pack, $request->catalogData());
 
         return redirect()->route('platform.catalog.index')->with('status', 'Paquete guardado.');
     }
