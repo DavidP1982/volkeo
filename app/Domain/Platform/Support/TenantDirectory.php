@@ -39,7 +39,7 @@ final class TenantDirectory
             ->paginate(50)
             ->withQueryString();
 
-        $ids = $tenants->getCollection()->map(fn (Tenant $tenant): int => $tenant->id)->values()->all();
+        $ids = array_values($tenants->getCollection()->map(fn (Tenant $tenant): int => $tenant->id)->all());
         $hauls = $this->haulsThisMonth($ids);
         $plans = Plan::query()->pluck('name', 'stripe_price_id');
 
